@@ -13,6 +13,22 @@
       "acs_passed": 8,
       "plan": "docs/features/t1a-contract-amendment/plan.md",
       "acs": "docs/features/t1a-contract-amendment/acs.md"
+    },
+    "feat/track-f": {
+      "status": "in_progress",
+      "acs_total": 14,
+      "acs_passed": 7,
+      "plan": "docs/features/track-f/plan.md",
+      "acs": "docs/features/track-f/acs.md",
+      "note": "D1-D5 done and browser-verified. D6 (owner chrome), D7 (shells), D8 (tests) never ran - orca cut short by a spend limit. AC-UI-5 partial (no expired-state fixture); AC-REG-3 partial (npm run build and the /dev/* production-exclusion check not run)."
+    },
+    "feat/track-b": {
+      "status": "in_progress",
+      "acs_total": 16,
+      "acs_passed": 2,
+      "plan": "docs/features/track-b/plan.md",
+      "acs": "docs/features/track-b/acs.md",
+      "note": "D1-D9 implemented in worktree ../stayops-track-b; tsc + lint clean, 36 pre-existing tests green. All 10 AC-FN rows are CODE-LEVEL ONLY - no test executes them. D10-D12 (service/ingest/pipe suites + eval harness) never ran. Only AC-REG-1 and AC-REG-2 count as passed."
     }
   }
 }
