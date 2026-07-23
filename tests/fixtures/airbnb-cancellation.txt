@@ -1,0 +1,12 @@
+Reservation cancelled - HMD11CANC
+
+Unfortunately, the reservation HMD11CANC has been cancelled by the guest.
+
+Confirmation code: HMD11CANC
+
+Check-in: Mar 03, 2030
+Check-out: Mar 07, 2030
+
+Guest: Morgan Lee
+
+No action is needed from you. The dates have been reopened on your calendar.

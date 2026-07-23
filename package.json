@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "evals": "tsx evals/run.ts",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "gate1": "tsx scripts/check-acs-coverage.ts"
