@@ -15,12 +15,12 @@
       "acs": "docs/features/t1a-contract-amendment/acs.md"
     },
     "feat/track-f": {
-      "status": "implementing",
+      "status": "verified",
       "acs_total": 14,
-      "acs_passed": 7,
+      "acs_passed": 14,
       "plan": "docs/features/track-f/plan.md",
       "acs": "docs/features/track-f/acs.md",
-      "note": "D1-D5 done and browser-verified. D6 (owner chrome), D7 (shells), D8 (tests) never ran - orca cut short by a spend limit. AC-UI-5 partial (no expired-state fixture); AC-REG-3 partial (npm run build and the /dev/* production-exclusion check not run)."
+      "note": "Complete. D1-D8 across 7 commits. 81/81 tests green; next build succeeds with /dev/* excluded from the production route list via .dev.tsx pageExtensions (not just runtime notFound). Owner chrome, both mobile shells, the 24h access gate, and the ConfirmCard expired-inert state all browser-verified. Formatters consolidated to lib/format.ts (money now $x.00 across surfaces). Ready to merge to main."
     },
     "feat/track-b": {
       "status": "verified",
