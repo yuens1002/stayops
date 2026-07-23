@@ -7,10 +7,18 @@ import { defineConfig } from "vitest/config";
  * `.env.local` themselves via `@next/env` (same pattern as drizzle.config.ts /
  * scripts/seed.ts) and self-skip with a clear message when DATABASE_URL is
  * missing, so `npm test` is deterministic and non-interactive everywhere.
+ *
+ * Track F adds `.tsx` suites (component render tests against the A2UI
+ * renderer); the `@` alias mirrors tsconfig `paths` for app-code imports.
  */
+import path from "node:path";
+
 export default defineConfig({
+  resolve: {
+    alias: { "@": path.resolve(import.meta.dirname) },
+  },
   test: {
-    include: ["tests/**/*.test.ts"],
+    include: ["tests/**/*.test.{ts,tsx}"],
     environment: "node",
   },
 });
