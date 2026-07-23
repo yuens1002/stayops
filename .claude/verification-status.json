@@ -15,7 +15,7 @@
       "acs": "docs/features/t1a-contract-amendment/acs.md"
     },
     "feat/track-f": {
-      "status": "in_progress",
+      "status": "implementing",
       "acs_total": 14,
       "acs_passed": 7,
       "plan": "docs/features/track-f/plan.md",
