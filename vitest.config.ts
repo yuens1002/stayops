@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import { defineConfig } from "vitest/config";
 
 /**
@@ -7,8 +9,17 @@ import { defineConfig } from "vitest/config";
  * `.env.local` themselves via `@next/env` (same pattern as drizzle.config.ts /
  * scripts/seed.ts) and self-skip with a clear message when DATABASE_URL is
  * missing, so `npm test` is deterministic and non-interactive everywhere.
+ *
+ * The `@/` alias mirrors tsconfig `paths` so suites (and the `lib/*` modules
+ * they import, which reference siblings via `@/…`) resolve under vitest, which
+ * does not read tsconfig paths on its own.
  */
 export default defineConfig({
+  resolve: {
+    alias: {
+      "@": fileURLToPath(new URL(".", import.meta.url)),
+    },
+  },
   test: {
     include: ["tests/**/*.test.ts"],
     environment: "node",
