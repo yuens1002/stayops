@@ -1,0 +1,46 @@
+{
+  "type": "surface",
+  "surfaceId": "sfc-guest-reservation-locked",
+  "components": [
+    {
+      "id": "cmp-reservation-detail-locked",
+      "type": "ReservationDetailCard",
+      "props": {
+        "bookingId": "bkg-2102",
+        "propertyName": "Sunset Cabin",
+        "coverPhotoUrl": "https://images.stayops.app/sunset-cabin/cover.jpg",
+        "status": "upcoming",
+        "locationEyebrow": "Ridgeline Homestead, Vermont",
+        "checkIn": "2026-08-14",
+        "checkOut": "2026-08-18",
+        "checkInTime": "4:00 PM",
+        "checkOutTime": "11:00 AM",
+        "guests": 2,
+        "totalCents": 74000,
+        "address": "91 Ridgeline Road, Waitsfield, VT 05673",
+        "accessInfo": {
+          "locked": true,
+          "unlocksAt": "2026-08-13T20:00:00Z"
+        },
+        "photos": [
+          "https://images.stayops.app/sunset-cabin/porch.jpg",
+          "https://images.stayops.app/sunset-cabin/loft.jpg",
+          "https://images.stayops.app/sunset-cabin/wood-stove.jpg"
+        ],
+        "mapImageUrl": "https://images.stayops.app/sunset-cabin/map-approximate.png",
+        "houseRules": [
+          "No smoking anywhere on the property",
+          "Quiet hours after 10:00 PM",
+          "Dogs welcome — two max, please keep them off the beds",
+          "Pack out what you pack in; the trash bear box is by the driveway"
+        ],
+        "houseManual": "The wood stove is the primary heat — kindling and split wood are stacked on the porch. Well water is safe to drink. Cell service is spotty; the Wi-Fi calling on your phone will work once you're on the network."
+      }
+    }
+  ],
+  "dataModel": {
+    "bookingId": "bkg-2102",
+    "reservationStatus": "upcoming",
+    "accessUnlocksAt": "2026-08-13T20:00:00Z"
+  }
+}

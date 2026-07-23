@@ -19,6 +19,20 @@ import type {
   catalogPropSchemas,
 } from "@/lib/a2ui/catalog";
 
+import { JobDetailsCard } from "./contractor/JobDetailsCard";
+import { WorkOrderCard } from "./contractor/WorkOrderCard";
+import { WorkOrderChecklist } from "./contractor/WorkOrderChecklist";
+
+import { BookingSummaryCard } from "./guest/BookingSummaryCard";
+import { GuestSessionCard } from "./guest/GuestSessionCard";
+import { HouseRulesCard } from "./guest/HouseRulesCard";
+import { ReservationDetailCard } from "./guest/ReservationDetailCard";
+import { WorkOrderRequestConfirmation } from "./guest/WorkOrderRequestConfirmation";
+import { BookingCalendar } from "./owner/BookingCalendar";
+import { BookingsIndexList } from "./owner/BookingsIndexList";
+import { ConfirmCard } from "./owner/ConfirmCard";
+import { ToolReceipt } from "./owner/ToolReceipt";
+
 /** Validated props for one catalog component, straight from its Zod schema. */
 export type CatalogComponentProps<N extends CatalogComponentName> = z.infer<
   (typeof catalogPropSchemas)[N]
@@ -47,3 +61,37 @@ export function getA2uiImplementation<N extends CatalogComponentName>(
 ): A2uiComponentImplementation<N> | undefined {
   return registry[name];
 }
+
+// ---------------------------------------------------------------------------
+// Registrations (module scope — importing this module wires the renderer up)
+// ---------------------------------------------------------------------------
+
+// D4 — contractor components (contractor spec §5)
+registerA2uiComponent("WorkOrderCard", WorkOrderCard);
+registerA2uiComponent("JobDetailsCard", JobDetailsCard);
+registerA2uiComponent("WorkOrderChecklist", WorkOrderChecklist);
+
+// ---------------------------------------------------------------------------
+// Registrations — D3: guest components (guest spec §5.1–§5.2, §8)
+//
+// The guest modules import `CatalogComponentProps` from this file; that edge
+// is `import type` only, so it is erased at build and no runtime cycle exists.
+// ---------------------------------------------------------------------------
+
+registerA2uiComponent("BookingSummaryCard", BookingSummaryCard);
+registerA2uiComponent("ReservationDetailCard", ReservationDetailCard);
+registerA2uiComponent("HouseRulesCard", HouseRulesCard);
+registerA2uiComponent("GuestSessionCard", GuestSessionCard);
+registerA2uiComponent(
+  "WorkOrderRequestConfirmation",
+  WorkOrderRequestConfirmation,
+);
+
+// ---------------------------------------------------------------------------
+// Registrations — D5: owner + shared components
+// ---------------------------------------------------------------------------
+
+registerA2uiComponent("ToolReceipt", ToolReceipt);
+registerA2uiComponent("ConfirmCard", ConfirmCard);
+registerA2uiComponent("BookingCalendar", BookingCalendar);
+registerA2uiComponent("BookingsIndexList", BookingsIndexList);
