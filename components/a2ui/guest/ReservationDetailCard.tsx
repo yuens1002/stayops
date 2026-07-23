@@ -23,11 +23,11 @@ import { AccessInfoBlock } from "./AccessInfoBlock";
 import { CoverPhoto } from "./CoverPhoto";
 import { DetailList, DetailRow } from "./DetailRow";
 import {
-  formatCurrency,
   formatDateRange,
   formatGuests,
+  formatMoney,
   formatNights,
-} from "./format";
+} from "@/lib/format";
 import { ReservationStatusPill } from "./ReservationStatusPill";
 import { RulesList } from "./RulesList";
 
@@ -155,7 +155,7 @@ export function ReservationDetailCard({
             {nights ? ` · ${nights}` : null}
           </DetailRow>
           <DetailRow label="Guests">{formatGuests(guests)}</DetailRow>
-          <DetailRow label="Total">{formatCurrency(totalCents)}</DetailRow>
+          <DetailRow label="Total">{formatMoney(totalCents)}</DetailRow>
           <DetailRow label="Check-in">{checkInTime}</DetailRow>
           <DetailRow label="Check-out">{checkOutTime}</DetailRow>
           <DetailRow label="Address">

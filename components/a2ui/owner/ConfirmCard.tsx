@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/card";
 import type { ConfirmCardProps, ConfirmCardState } from "@/lib/a2ui/catalog";
 
-import { formatUsdCents } from "./format";
+import { formatMoney } from "@/lib/format";
 
 type StatePresentation = {
   /** Status pill copy + §8 variant. */
@@ -122,7 +122,7 @@ export function ConfirmCard({
       {amountCents === undefined ? null : (
         <CardContent>
           <p className="font-mono text-2xl font-bold tracking-tight">
-            {formatUsdCents(amountCents)}
+            {formatMoney(amountCents)}
           </p>
         </CardContent>
       )}

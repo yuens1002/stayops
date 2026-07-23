@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/card";
 import type { WorkOrderCardProps } from "@/lib/a2ui/catalog";
 
-import { formatCents, formatDateTime, formatWorkOrderRef } from "./format";
+import { formatDateTime, formatMoney, formatWorkOrderNumber } from "@/lib/format";
 import { CONTRACTOR_STATUS_META } from "./status";
 
 function DetailRow({ label, value }: { label: string; value: string }) {
@@ -74,7 +74,7 @@ export function WorkOrderCard({
     <Card data-a2ui-component="WorkOrderCard" data-work-order-id={workOrderId}>
       <CardHeader>
         <p className="font-mono text-xs text-muted-foreground">
-          {formatWorkOrderRef(workOrderId)}
+          {formatWorkOrderNumber(workOrderId)}
         </p>
         <CardTitle>
           {title} · {workOrderType}
@@ -96,7 +96,7 @@ export function WorkOrderCard({
           {config ? <DetailRow label="Config" value={config} /> : null}
           <DetailRow label="Due by" value={formatDateTime(dueBy)} />
           {party ? <DetailRow label="Guests" value={party} /> : null}
-          <DetailRow label="Rate" value={formatCents(rateCents)} />
+          <DetailRow label="Rate" value={formatMoney(rateCents)} />
         </dl>
         {/* `rateNote` already carries its own phrasing ("$85 on approval ·
             paid outside the app"), so it sits under the rows rather than

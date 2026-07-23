@@ -16,7 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import type { ToolReceiptProps } from "@/lib/a2ui/catalog";
 import { cn } from "@/lib/utils";
 
-import { formatTimestamp } from "./format";
+import { formatTimestamp } from "@/lib/format";
 
 /** Icon + chip treatment per `RECEIPT_STATUSES` (protocol.ts). */
 const RECEIPT_STATUS_PRESENTATION = {

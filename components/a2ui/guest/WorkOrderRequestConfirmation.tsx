@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import type { CatalogComponentProps } from "@/components/a2ui/registry";
 
 import { DetailList, DetailRow } from "./DetailRow";
-import { formatWorkOrderRef, WORK_ORDER_TYPE_LABELS } from "./format";
+import { formatWorkOrderRef, WORK_ORDER_TYPE_LABELS } from "@/lib/format";
 
 export function WorkOrderRequestConfirmation({
   workOrderId,

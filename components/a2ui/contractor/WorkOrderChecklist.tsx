@@ -58,7 +58,7 @@ import {
   type ChecklistStep,
   type ChecklistStepState,
 } from "./checklist-state";
-import { formatDate, formatWorkOrderRef } from "./format";
+import { formatShortDate, formatWorkOrderNumber } from "@/lib/format";
 import { StepPhotoStrip } from "./StepPhotoStrip";
 import {
   CONTRACTOR_STATUS_META,
@@ -101,10 +101,10 @@ function maintenanceLine(step: ChecklistStep): string | null {
   if (!step.maintenance) return null;
   const parts = ["Maintenance", step.maintenance.cadence];
   if (step.maintenance.dueBy) {
-    parts.push(`due by ${formatDate(step.maintenance.dueBy)}`);
+    parts.push(`due by ${formatShortDate(step.maintenance.dueBy)}`);
   }
   if (step.maintenance.lastDoneAt) {
-    parts.push(`last done ${formatDate(step.maintenance.lastDoneAt)}`);
+    parts.push(`last done ${formatShortDate(step.maintenance.lastDoneAt)}`);
   }
   return parts.join(" · ");
 }
@@ -438,7 +438,7 @@ export function WorkOrderChecklist({
     >
       <CardHeader>
         <p className="font-mono text-xs text-muted-foreground">
-          {formatWorkOrderRef(workOrderId)}
+          {formatWorkOrderNumber(workOrderId)}
         </p>
         <CardTitle>Checklist</CardTitle>
         <CardAction>

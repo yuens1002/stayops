@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/card";
 import type { JobDetailsCardProps } from "@/lib/a2ui/catalog";
 
-import { formatWorkOrderRef } from "./format";
+import { formatWorkOrderNumber } from "@/lib/format";
 
 type DetailField = {
   key: keyof Pick<
@@ -45,7 +45,7 @@ export function JobDetailsCard(props: JobDetailsCardProps) {
     <Card data-a2ui-component="JobDetailsCard" data-work-order-id={workOrderId}>
       <CardHeader>
         <p className="font-mono text-xs text-muted-foreground">
-          {formatWorkOrderRef(workOrderId)}
+          {formatWorkOrderNumber(workOrderId)}
         </p>
         <CardTitle>Job details</CardTitle>
         <CardDescription className="font-serif text-sm">

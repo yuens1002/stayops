@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { BookingCalendarProps } from "@/lib/a2ui/catalog";
 import { cn } from "@/lib/utils";
 
-import { countNights, formatMonthLabel, formatUsdCents } from "./format";
+import { countNights, formatMoney, formatMonthLabel } from "@/lib/format";
 
 /** Sunday-first column headings; `key` is stable, `label` is the single letter. */
 const WEEKDAY_COLUMNS = [
@@ -144,17 +144,17 @@ export function BookingCalendar({
           <div className="flex items-baseline justify-between py-1">
             <dt className="text-xs text-muted-foreground">Nightly rate</dt>
             <dd className="font-mono text-xs">
-              {formatUsdCents(nightlyRateCents)}
+              {formatMoney(nightlyRateCents)}
             </dd>
           </div>
           {selectedRange ? (
             <div className="flex items-baseline justify-between py-1">
               <dt className="text-xs text-muted-foreground">
                 {nights} {nights === 1 ? "night" : "nights"} ×{" "}
-                {formatUsdCents(nightlyRateCents)}
+                {formatMoney(nightlyRateCents)}
               </dt>
               <dd className="font-mono text-sm font-bold">
-                {formatUsdCents(nights * nightlyRateCents)}
+                {formatMoney(nights * nightlyRateCents)}
               </dd>
             </div>
           ) : null}

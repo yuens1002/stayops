@@ -9,14 +9,10 @@
  * not links (deep-linking arrives with the guest shell in D7).
  */
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import type { BookingsIndexListProps } from "@/lib/a2ui/catalog";
+import { countNights, formatDateRangeWithYear } from "@/lib/format";
 
-import {
-  countNights,
-  formatDateRange,
-  RESERVATION_STATUS_PRESENTATION,
-} from "./format";
+import { ReservationStatusPill } from "@/components/a2ui/guest/ReservationStatusPill";
 
 /** Catalog note: "Renderer defaults to 'Your stays'." */
 const DEFAULT_TITLE = "Your stays";
@@ -30,7 +26,6 @@ export function BookingsIndexList({ title, stays }: BookingsIndexListProps) {
       <CardContent>
         <ul>
           {stays.map((stay) => {
-            const status = RESERVATION_STATUS_PRESENTATION[stay.status];
             const nights = countNights(stay.checkIn, stay.checkOut);
             return (
               <li
@@ -43,13 +38,11 @@ export function BookingsIndexList({ title, stays }: BookingsIndexListProps) {
                     {stay.propertyName}
                   </p>
                   <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-                    {formatDateRange(stay.checkIn, stay.checkOut)} ·{" "}
+                    {formatDateRangeWithYear(stay.checkIn, stay.checkOut)} ·{" "}
                     {nights} {nights === 1 ? "night" : "nights"}
                   </p>
                 </div>
-                <Badge variant={status.variant} className="shrink-0">
-                  {status.label}
-                </Badge>
+                <ReservationStatusPill status={stay.status} className="shrink-0" />
               </li>
             );
           })}

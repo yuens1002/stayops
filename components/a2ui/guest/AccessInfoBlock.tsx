@@ -18,7 +18,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { CatalogComponentProps } from "@/components/a2ui/registry";
 
-import { formatShortDate } from "./format";
+import { formatShortDate } from "@/lib/format";
 
 type AccessInfo = CatalogComponentProps<"ReservationDetailCard">["accessInfo"];
 

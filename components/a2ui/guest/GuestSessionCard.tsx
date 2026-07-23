@@ -18,7 +18,7 @@ import {
 import type { CatalogComponentProps } from "@/components/a2ui/registry";
 
 import { DetailList, DetailRow } from "./DetailRow";
-import { formatShortDate } from "./format";
+import { formatShortDate } from "@/lib/format";
 
 export function GuestSessionCard({
   conciergeUrl,

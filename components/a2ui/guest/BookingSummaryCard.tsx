@@ -11,11 +11,11 @@ import type { CatalogComponentProps } from "@/components/a2ui/registry";
 import { CoverPhoto } from "./CoverPhoto";
 import { DetailList, DetailRow } from "./DetailRow";
 import {
-  formatCurrency,
   formatDateRange,
   formatGuests,
+  formatMoney,
   formatNights,
-} from "./format";
+} from "@/lib/format";
 import { ReservationStatusPill } from "./ReservationStatusPill";
 
 export function BookingSummaryCard({
@@ -59,7 +59,7 @@ export function BookingSummaryCard({
             {nights ? ` · ${nights}` : null}
           </DetailRow>
           <DetailRow label="Guests">{formatGuests(guests)}</DetailRow>
-          <DetailRow label="Total">{formatCurrency(totalCents)}</DetailRow>
+          <DetailRow label="Total">{formatMoney(totalCents)}</DetailRow>
         </DetailList>
       </CardContent>
     </Card>
