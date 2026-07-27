@@ -1,47 +1,73 @@
 /**
- * Contractor job shell — Track F / D7 (AC-UI-7).
+ * Contractor job shell — Track F / D7, landing + drill-down in the design pass
+ * (D8–D9).
  *
  * The tokenized contractor surface (`/wo/[token]`, contractor spec §2). Resolves
  * the contact-scoped token to a session (stubbed from fixture data this track)
- * and mounts `<AgentSurface />` with a scripted arrival stream: assistant day
- * summary → work-order cards → job details → the in-progress checklist, all
- * dispatched through the real catalog renderer.
+ * and mounts `<AgentSurface />`. The landing is the default view (D8); tapping
+ * the composer drills into a work order, where the breadcrumb replaces the
+ * header and the composer is dropped (D9). One stream per work order is built
+ * from the catalog fixtures so the breadcrumb's WO dropdown can switch between
+ * siblings — the active work order selects which stream the seam replays.
  */
 import type { Metadata } from "next";
 
-import { AgentSurface } from "@/components/a2ui/AgentSurface";
+import {
+  AgentSurface,
+  type WorkOrderStreams,
+} from "@/components/a2ui/AgentSurface";
 import type { ServerEnvelope } from "@/lib/a2ui/protocol";
 import { surfaceEnvelopeSchema } from "@/lib/a2ui/protocol";
-import type { ContractorSession } from "@/lib/a2ui/session";
+import type {
+  ContractorSession,
+  RecentActivityGroup,
+  WorkOrderNav,
+} from "@/lib/a2ui/session";
+import { formatWorkOrderNumber } from "@/lib/format";
 
 import contractorWoCard from "@/lib/a2ui/fixtures/contractor-wo-card.json";
 import contractorJobDetails from "@/lib/a2ui/fixtures/contractor-job-details.json";
 import contractorChecklist from "@/lib/a2ui/fixtures/contractor-checklist-in-progress.json";
+import contractorRecentActivity from "@/lib/a2ui/landing-fixtures/contractor-recent-activity.json";
 
 export const metadata: Metadata = {
   title: "Your jobs — StayOps",
 };
 
-function buildContractorStream(): ServerEnvelope[] {
+/**
+ * Wrap one card from the multi-card `contractor-wo-card` fixture in its own
+ * surface envelope, so each work order's drill-down shows just that job.
+ */
+function woCardSurface(componentIndex: number, surfaceId: string): ServerEnvelope {
+  return surfaceEnvelopeSchema.parse({
+    type: "surface",
+    surfaceId,
+    components: [contractorWoCard.components[componentIndex]],
+    dataModel: contractorWoCard.dataModel,
+  });
+}
+
+/** WO #482 — the in-progress turnover: card → job details → live checklist. */
+function stream482(): ServerEnvelope[] {
   return [
     {
       type: "message",
-      messageId: "msg-wo-welcome",
+      messageId: "msg-wo-482-open",
       role: "assistant",
       content:
-        "Hey Marisol — 1 job today · Unit 2B at 11:00 AM · $85 on approval. Here's what's on:",
+        "Unit 2B turnover — due today at 11:00 AM · $85 on approval. Here's the job:",
     },
-    surfaceEnvelopeSchema.parse(contractorWoCard),
+    woCardSurface(0, "sfc-wo-482"),
     {
       type: "message",
-      messageId: "msg-wo-details",
+      messageId: "msg-wo-482-details",
       role: "assistant",
       content: "Access and supplies for Unit 2B:",
     },
     surfaceEnvelopeSchema.parse(contractorJobDetails),
     {
       type: "message",
-      messageId: "msg-wo-checklist",
+      messageId: "msg-wo-482-checklist",
       role: "assistant",
       content:
         "Open the checklist when you're on-site — every required step, photo, and stock level has to be done before you can submit.",
@@ -49,6 +75,34 @@ function buildContractorStream(): ServerEnvelope[] {
     surfaceEnvelopeSchema.parse(contractorChecklist),
   ];
 }
+
+/** WO #485 — a newly offered job awaiting acceptance (contractor spec §3). */
+function stream485(): ServerEnvelope[] {
+  return [
+    {
+      type: "message",
+      messageId: "msg-wo-485-open",
+      role: "assistant",
+      content:
+        "New job offered — Sunset Cabin turnover on Aug 18. Accept to add it to your list; message the owner if you can't take it.",
+    },
+    woCardSurface(1, "sfc-wo-485"),
+  ];
+}
+
+const WORK_ORDERS: WorkOrderNav[] = [
+  { id: "wo-482", ref: formatWorkOrderNumber("wo-482"), title: "Turnover · Unit 2B" },
+  {
+    id: "wo-485",
+    ref: formatWorkOrderNumber("wo-485"),
+    title: "Turnover · Sunset Cabin",
+  },
+];
+
+const WORK_ORDER_STREAMS: WorkOrderStreams = {
+  "wo-482": stream482(),
+  "wo-485": stream485(),
+};
 
 export default async function ContractorJobPage({
   params,
@@ -64,9 +118,14 @@ export default async function ContractorJobPage({
     jobUrl: `https://stayops.app/wo/${token}`,
     contractorName: "Marisol",
     daySummary: "1 job today · Unit 2B at 11:00 AM · $85 on approval",
+    workHubBlurb:
+      "This is your work hub — Messages reaches the owner, Calendar shows what's ahead, Jobs is where you submit work.",
+    recentActivityLabel: contractorRecentActivity.label,
+    recentActivity: contractorRecentActivity.groups as RecentActivityGroup[],
+    workOrders: WORK_ORDERS,
   };
 
   return (
-    <AgentSurface session={session} stream={buildContractorStream()} />
+    <AgentSurface session={session} workOrderStreams={WORK_ORDER_STREAMS} />
   );
 }

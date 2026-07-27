@@ -31,7 +31,7 @@ export function OwnerPageHeader({
         {actions}
       </div>
       {subtitle ? (
-        <p className="font-serif text-sm text-muted-foreground">{subtitle}</p>
+        <p className="font-prose text-sm text-muted-foreground">{subtitle}</p>
       ) : null}
       <LockChip />
     </header>

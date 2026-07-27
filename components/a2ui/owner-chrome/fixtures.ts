@@ -35,15 +35,36 @@ export type PropertyNextEvent = {
   date: string;
 };
 
+/**
+ * Bed/bath/sleeps config for a property row (§5.1). Aggregate across the
+ * property's units — `sleeps` mirrors the units' summed `max_guests`
+ * (schema `units.maxGuests`); bedrooms/bathrooms are the listing config the
+ * card renders as `3BR/3BA · Sleeps 9`.
+ */
+export type PropertyConfig = {
+  bedrooms: number;
+  bathrooms: number;
+  sleeps: number;
+};
+
 export type OwnerProperty = {
   id: string;
   name: string;
   status: PropertyStatus;
   address: string;
-  /** "Cabin · 2 units · sleeps 9" — type + config line (§5.1). */
-  typeConfig: string;
+  /** Type + unit descriptor, the card subtitle ("Cabin · 2 units"). */
+  typeSummary: string;
+  /** Bed/bath/sleeps config (§5.1). */
+  config: PropertyConfig;
+  /** Listing prose — the description the card renders under the config line. */
+  description: string;
+  /** Standout property features ("Private hot tub", "Waterfront"). */
+  features: readonly string[];
+  /** Included amenities ("Fast wifi", "Full kitchen"). */
+  amenities: readonly string[];
   /** Lowest nightly rate across the property's units. */
   fromNightlyRateCents: number;
+  /** The next UPCOMING calendar event — rendered under an explicit "Next" label. */
   nextEvent: PropertyNextEvent;
 };
 
@@ -53,7 +74,23 @@ export const OWNER_PROPERTIES: readonly OwnerProperty[] = [
     name: "Cedar Ridge Cabin",
     status: "active",
     address: "4180 Timberline Rd, Leavenworth, WA 98826",
-    typeConfig: "Cabin · 2 units · sleeps 9",
+    typeSummary: "Cabin · 2 units",
+    config: { bedrooms: 3, bathrooms: 3, sleeps: 9 },
+    description:
+      "A pair of cedar-clad cabins on five wooded acres above Icicle Creek, ten minutes from downtown Leavenworth. The Main Cabin sleeps six across two bedrooms and a loft; the Creekside ADU is a snug one-bedroom retreat with its own entrance.",
+    features: [
+      "Wood-burning fireplace",
+      "Private hot tub",
+      "Mountain views",
+      "Creek access",
+    ],
+    amenities: [
+      "Fast wifi",
+      "Full kitchen",
+      "Free parking",
+      "Washer & dryer",
+      "EV charger",
+    ],
     fromNightlyRateCents: 16500,
     nextEvent: { kind: "checkout", label: "Checkout", date: "2026-08-13" },
   },
@@ -62,7 +99,12 @@ export const OWNER_PROPERTIES: readonly OwnerProperty[] = [
     name: "Harborview Bungalow",
     status: "active",
     address: "212 Bayview Ave, Port Townsend, WA 98368",
-    typeConfig: "Bungalow · Whole home · 2BR/1BA",
+    typeSummary: "Bungalow · Whole home",
+    config: { bedrooms: 2, bathrooms: 1, sleeps: 4 },
+    description:
+      "A restored 1920s waterfront bungalow with wide bay views from the front porch. Walk to the ferry terminal, the Saturday farmers market, and a dozen restaurants in historic downtown Port Townsend.",
+    features: ["Waterfront", "Bay views", "Wraparound porch", "Wood stove"],
+    amenities: ["Fast wifi", "Full kitchen", "Free parking", "Washer & dryer"],
     fromNightlyRateCents: 21900,
     nextEvent: { kind: "checkin", label: "Check-in", date: "2026-08-16" },
   },
@@ -77,7 +119,10 @@ export type TimelineBarKind = "booking" | "lease" | "block";
 /**
  * A booking span within the month in view. `startDay`/`endDay` are 1-based day
  * numbers clamped to the month; `continuesBefore/After` flag spans that run off
- * either edge (a mid-term lease). No pricing rides on the calendar (§5.2).
+ * either edge (a mid-term lease). Booking bars additionally carry the per-day
+ * rate and whole-stay total (design-pass D4 — the bars render pricing where the
+ * data exists, superseding §5.2's original "no pricing" rule); lease and block
+ * bars omit them.
  */
 export type TimelineBar = {
   id: string;
@@ -89,6 +134,10 @@ export type TimelineBar = {
   endDay: number;
   continuesBefore?: boolean;
   continuesAfter?: boolean;
+  /** Per-day rate in cents — booking bars only. */
+  nightlyRateCents?: number;
+  /** Whole-stay total in cents — booking bars only. */
+  totalCents?: number;
 };
 
 export type TimelineMarkerKind = "turnover" | "maintenance" | "routine";
@@ -103,6 +152,8 @@ export type TimelineMarker = {
 export type TimelineRow = {
   unitId: string;
   unitLabel: string;
+  /** Unit bed/bath config, e.g. "2BR/1BA" (catalog unit-config convention). */
+  config: string;
   propertyName: string;
   bars: readonly TimelineBar[];
   markers: readonly TimelineMarker[];
@@ -119,6 +170,7 @@ export const OWNER_CALENDAR: OwnerCalendar = {
     {
       unitId: "5eed0000-0000-4000-8000-000000000011",
       unitLabel: "Main Cabin",
+      config: "2BR/2BA",
       propertyName: "Cedar Ridge",
       bars: [
         {
@@ -129,6 +181,8 @@ export const OWNER_CALENDAR: OwnerCalendar = {
           kind: "booking",
           startDay: 8,
           endDay: 13,
+          nightlyRateCents: 16500,
+          totalCents: 82500,
         },
         {
           id: "bar-main-block",
@@ -146,11 +200,12 @@ export const OWNER_CALENDAR: OwnerCalendar = {
     {
       unitId: "5eed0000-0000-4000-8000-000000000012",
       unitLabel: "Creekside ADU",
+      config: "1BR/1BA",
       propertyName: "Cedar Ridge",
       bars: [
         {
           id: "bar-adu-whitfield",
-          label: "Dana Whitfield · lease",
+          label: "Dana Whitfield",
           partySize: 1,
           pets: false,
           kind: "lease",
@@ -168,6 +223,7 @@ export const OWNER_CALENDAR: OwnerCalendar = {
     {
       unitId: "5eed0000-0000-4000-8000-000000000013",
       unitLabel: "Bungalow",
+      config: "2BR/1BA",
       propertyName: "Harborview",
       bars: [
         {
@@ -178,6 +234,8 @@ export const OWNER_CALENDAR: OwnerCalendar = {
           kind: "booking",
           startDay: 16,
           endDay: 20,
+          nightlyRateCents: 21900,
+          totalCents: 87600,
         },
       ],
       markers: [{ day: 20, kind: "turnover", label: "Turnover" }],
@@ -198,6 +256,12 @@ export type OwnerJob = {
   status: ContractorJobStatus;
   propertyName: string;
   unitLabel: string;
+  /** Street address of the property the job sits at (row anatomy, §5.3 / D5). */
+  address: string;
+  /** Unit config line, e.g. "2BR/1BA" — omitted where the job carries none. */
+  config?: string;
+  /** Departing/arriving party size, when the job is tied to a stay. */
+  guests?: number;
   contactName: string;
   dueBy: string;
   rateCents: number;
@@ -213,6 +277,9 @@ export const OWNER_WORK_ORDERS: readonly OwnerJob[] = [
     status: "submitted",
     propertyName: "Cedar Ridge",
     unitLabel: "Main Cabin",
+    address: "4180 Timberline Rd, Leavenworth, WA 98826",
+    config: "2BR/2BA",
+    guests: 4,
     contactName: "Marisol Vega",
     dueBy: "2026-08-13T11:00:00Z",
     rateCents: 12000,
@@ -225,6 +292,9 @@ export const OWNER_WORK_ORDERS: readonly OwnerJob[] = [
     status: "in_progress",
     propertyName: "Cedar Ridge",
     unitLabel: "Creekside ADU",
+    address: "4180 Timberline Rd, Leavenworth, WA 98826",
+    config: "1BR/1BA",
+    guests: 2,
     contactName: "Marisol Vega",
     dueBy: "2026-08-12T11:00:00Z",
     rateCents: 12000,
@@ -237,6 +307,9 @@ export const OWNER_WORK_ORDERS: readonly OwnerJob[] = [
     status: "needs_work",
     propertyName: "Harborview",
     unitLabel: "Bungalow",
+    address: "212 Bayview Ave, Port Townsend, WA 98368",
+    config: "2BR/1BA",
+    guests: 2,
     contactName: "Marisol Vega",
     dueBy: "2026-08-09T16:00:00Z",
     rateCents: 12000,
@@ -249,6 +322,9 @@ export const OWNER_WORK_ORDERS: readonly OwnerJob[] = [
     status: "not_started",
     propertyName: "Harborview",
     unitLabel: "Bungalow",
+    address: "212 Bayview Ave, Port Townsend, WA 98368",
+    config: "2BR/1BA",
+    guests: 3,
     contactName: "Marisol Vega",
     dueBy: "2026-08-20T11:00:00Z",
     rateCents: 12000,
@@ -278,6 +354,16 @@ export const OWNER_ROUTINES: readonly OwnerRoutine[] = [
     visitsPlanned: 2,
     monthlyCostCents: 22000,
   },
+  {
+    id: "routine-landscaping",
+    title: "Landscaping & lawn care",
+    propertyName: "Harborview",
+    contactName: "Dale Hutchins",
+    cadence: "Weekly retainer",
+    visitsDone: 2,
+    visitsPlanned: 4,
+    monthlyCostCents: 16000,
+  },
 ];
 
 /** Approved / paid history (§5.3 §3). */
@@ -290,6 +376,8 @@ export const OWNER_COMPLETED_JOBS: readonly OwnerJob[] = [
     status: "approved",
     propertyName: "Cedar Ridge",
     unitLabel: "Main Cabin",
+    address: "4180 Timberline Rd, Leavenworth, WA 98826",
+    config: "2BR/2BA",
     contactName: "Dale Hutchins",
     dueBy: "2026-08-05T14:00:00Z",
     rateCents: 9500,
@@ -302,6 +390,9 @@ export const OWNER_COMPLETED_JOBS: readonly OwnerJob[] = [
     status: "paid",
     propertyName: "Cedar Ridge",
     unitLabel: "Creekside ADU",
+    address: "4180 Timberline Rd, Leavenworth, WA 98826",
+    config: "1BR/1BA",
+    guests: 1,
     contactName: "Marisol Vega",
     dueBy: "2026-07-29T11:00:00Z",
     rateCents: 12000,

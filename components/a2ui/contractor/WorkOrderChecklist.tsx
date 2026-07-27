@@ -109,6 +109,32 @@ function maintenanceLine(step: ChecklistStep): string | null {
   return parts.join(" · ");
 }
 
+/** `["a"]`→`"a"`, `["a","b"]`→`"a and b"`, `["a","b","c"]`→`"a, b and c"`. */
+function joinClauses(parts: string[]): string {
+  if (parts.length <= 1) return parts[0] ?? "";
+  return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+}
+
+/**
+ * Per-step instruction line (D7 / AC-UI-7): imperative guidance under the step
+ * label spelling out what THIS step needs before its checkbox unlocks. Derived
+ * from the step's own requirement flags rather than a new catalog field
+ * (contracts frozen), so it can never drift from the gate that
+ * `missingRequirements` enforces. Renders sans-serif — the typography rule
+ * files "instructions/steps" under the heading role, which is the base UI face.
+ */
+function stepInstruction(step: ChecklistStep): string {
+  const actions: string[] = [];
+  if (step.requiresPhoto) actions.push("add a photo of the finished work");
+  if (step.requiresNote) actions.push("leave a note on what you did");
+  if (step.stockItems?.length) {
+    actions.push("set the stock level for each supply");
+  }
+  return actions.length === 0
+    ? "Check this off once the step is done."
+    : `Before you check this off, ${joinClauses(actions)}.`;
+}
+
 function RequirementChips({
   step,
   stepState,
@@ -232,10 +258,19 @@ function StepRow({
         )}
 
         {maintenance ? (
-          <p className="mt-0.5 font-mono text-[11px] text-status-maintenance-strong">
+          <p className="mt-0.5 text-[11px] text-status-maintenance-strong">
             {maintenance}
           </p>
         ) : null}
+
+        {readOnly ? null : (
+          <p
+            data-testid={`step-instruction-${step.stepId}`}
+            className="mt-0.5 text-xs text-muted-foreground"
+          >
+            {stepInstruction(step)}
+          </p>
+        )}
 
         {readOnly ? null : (
           <RequirementChips step={step} stepState={stepState} />
@@ -255,7 +290,7 @@ function StepRow({
         {step.requiresNote ? (
           readOnly ? (
             stepState.note ? (
-              <p className="mt-2 border-l-2 border-divider pl-2 font-serif text-sm text-muted-foreground">
+              <p className="mt-2 border-l-2 border-divider pl-2 font-prose text-sm text-muted-foreground">
                 {stepState.note}
               </p>
             ) : null
@@ -267,7 +302,7 @@ function StepRow({
               placeholder="Note required…"
               value={stepState.note}
               onChange={(event) => onNoteChange(event.target.value)}
-              className="mt-2 w-full rounded-md border border-input bg-surface-paper px-2.5 py-1.5 font-serif text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="mt-2 w-full rounded-md border border-input bg-surface-paper px-2.5 py-1.5 font-prose text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             />
           )
         ) : null}
@@ -284,7 +319,7 @@ function StepRow({
                   {readOnly ? (
                     <>
                       <span className="text-xs">{item}</span>
-                      <span className="font-mono text-xs text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {level ? STOCK_LEVEL_LABELS[level] : "—"}
                       </span>
                     </>
@@ -297,7 +332,7 @@ function StepRow({
                         onChange={(event) =>
                           onStockChange(item, event.target.value as StockLevel)
                         }
-                        className="h-7 rounded-md border border-input bg-surface-paper px-1.5 font-heading text-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                        className="h-7 rounded-md border border-input bg-surface-paper pl-2 pr-7 font-heading text-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                       >
                         <option value="" disabled>
                           Set level…
@@ -362,7 +397,7 @@ function AreaSection({ area, state, renderStep }: AreaSectionProps) {
             {area.name}
           </span>
           <span className="flex items-center gap-2">
-            <span className="font-mono text-xs text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               {progress.complete} of {progress.total}
             </span>
             <ChevronDownIcon
@@ -437,7 +472,7 @@ export function WorkOrderChecklist({
       data-work-order-id={workOrderId}
     >
       <CardHeader>
-        <p className="font-mono text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {formatWorkOrderNumber(workOrderId)}
         </p>
         <CardTitle>Checklist</CardTitle>
@@ -458,7 +493,7 @@ export function WorkOrderChecklist({
               <p className="font-heading text-xs font-bold text-destructive">
                 Owner flagged this job
               </p>
-              <p className="mt-0.5 font-serif text-sm">{reviewNote}</p>
+              <p className="mt-0.5 font-prose text-sm">{reviewNote}</p>
             </div>
           </div>
         ) : null}
@@ -470,13 +505,13 @@ export function WorkOrderChecklist({
             className="flex items-center gap-2 rounded-lg bg-status-success-tint p-3 text-status-success-strong"
           >
             <CheckIcon className="size-4 shrink-0" />
-            <p className="font-serif text-sm">{lockedCopy}</p>
+            <p className="font-prose text-sm">{lockedCopy}</p>
           </div>
         ) : null}
 
         <div>
           <div className="flex items-baseline justify-between gap-2">
-            <span className="font-mono text-xs">
+            <span className="text-xs">
               {progress.complete} of {progress.total} steps complete
             </span>
             <span className="text-xs text-muted-foreground">

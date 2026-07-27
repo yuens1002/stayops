@@ -62,7 +62,7 @@ function ThreadRow({ thread }: { thread: MessageThread }) {
           >
             {thread.contactName}
           </p>
-          <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+          <span className="shrink-0 text-[11px] text-muted-foreground">
             {thread.timeLabel}
           </span>
         </div>
@@ -71,7 +71,7 @@ function ThreadRow({ thread }: { thread: MessageThread }) {
             sent by your agent
           </p>
         ) : null}
-        <p className="mt-0.5 truncate font-serif text-sm text-muted-foreground">
+        <p className="mt-0.5 truncate font-prose text-sm text-muted-foreground">
           {thread.preview}
         </p>
       </div>

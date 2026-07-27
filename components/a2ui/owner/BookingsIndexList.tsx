@@ -37,7 +37,7 @@ export function BookingsIndexList({ title, stays }: BookingsIndexListProps) {
                   <p className="truncate text-sm font-medium">
                     {stay.propertyName}
                   </p>
-                  <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     {formatDateRangeWithYear(stay.checkIn, stay.checkOut)} ·{" "}
                     {nights} {nights === 1 ? "night" : "nights"}
                   </p>

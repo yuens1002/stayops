@@ -113,7 +113,7 @@ export function BookingCalendar({
               data-date={date}
               data-day-state={state}
               className={cn(
-                "flex aspect-square items-center justify-center rounded-md font-mono text-xs",
+                "flex aspect-square items-center justify-center rounded-md text-xs",
                 DAY_STATE_CLASSNAMES[state],
               )}
             >
@@ -143,7 +143,7 @@ export function BookingCalendar({
         <dl className="border-t border-divider pt-3">
           <div className="flex items-baseline justify-between py-1">
             <dt className="text-xs text-muted-foreground">Nightly rate</dt>
-            <dd className="font-mono text-xs">
+            <dd className="text-xs">
               {formatMoney(nightlyRateCents)}
             </dd>
           </div>
@@ -153,14 +153,14 @@ export function BookingCalendar({
                 {nights} {nights === 1 ? "night" : "nights"} ×{" "}
                 {formatMoney(nightlyRateCents)}
               </dt>
-              <dd className="font-mono text-sm font-bold">
+              <dd className="text-sm font-bold">
                 {formatMoney(nights * nightlyRateCents)}
               </dd>
             </div>
           ) : null}
         </dl>
         {selectedRange ? null : (
-          <p className="pt-1 font-serif text-sm text-muted-foreground">
+          <p className="pt-1 font-prose text-sm text-muted-foreground">
             Pick your dates to see the total.
           </p>
         )}

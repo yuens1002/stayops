@@ -1,0 +1,35 @@
+{
+  "label": "Recent activity · July 2026",
+  "groups": [
+    {
+      "dateLabel": "Jul 22",
+      "items": [
+        {
+          "id": "act-482-submit",
+          "text": "Submitted WO #479 · Cedar Loft turnover — approved, $85.00 paid",
+          "tone": "done"
+        },
+        {
+          "id": "act-482-flag",
+          "text": "Flagged low stock: coffee pods running out at Harbor House",
+          "tone": "flagged"
+        }
+      ]
+    },
+    {
+      "dateLabel": "Jul 19",
+      "items": [
+        {
+          "id": "act-476-routine",
+          "text": "Completed routine · Unit 2B linens restock",
+          "tone": "done"
+        },
+        {
+          "id": "act-476-start",
+          "text": "Started WO #476 · Ridge House deep clean",
+          "tone": "active"
+        }
+      ]
+    }
+  ]
+}

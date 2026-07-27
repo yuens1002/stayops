@@ -3,7 +3,9 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { Montserrat, Crimson_Text, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-// §8 type scale: Montserrat headings/UI, Crimson body, mono for numerals/tokens.
+// Typography roles (globals.css): Montserrat = font-heading (titles/UI/badges/
+// key-value), Crimson = font-prose (body/subtitles), JetBrains Mono =
+// font-system (tool names/URLs/code). Mono numerals retired 2026-07-24.
 const montserrat = Montserrat({
   variable: "--font-montserrat",
   subsets: ["latin"],

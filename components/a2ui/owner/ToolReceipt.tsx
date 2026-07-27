@@ -62,7 +62,7 @@ export function ToolReceipt({
         </span>
 
         <div className="min-w-0 flex-1">
-          <p className="truncate font-mono text-xs text-muted-foreground">
+          <p className="truncate font-system text-xs text-muted-foreground">
             {toolName}
           </p>
           <p
@@ -74,7 +74,7 @@ export function ToolReceipt({
             {outcome}
           </p>
           {timestamp ? (
-            <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+            <p className="mt-1 text-[11px] text-muted-foreground">
               {formatTimestamp(timestamp)}
             </p>
           ) : null}

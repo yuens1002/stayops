@@ -97,7 +97,7 @@ export function ConfirmCard({
       className={actionsInert ? "opacity-70" : undefined}
     >
       <CardHeader>
-        <CardTitle className="font-mono text-sm font-medium text-muted-foreground">
+        <CardTitle className="font-system text-sm font-medium text-muted-foreground">
           {toolName}
         </CardTitle>
         <CardAction>
@@ -111,8 +111,8 @@ export function ConfirmCard({
         <CardDescription
           className={
             isResolved
-              ? "font-serif text-sm text-muted-foreground"
-              : "font-serif text-sm text-card-foreground"
+              ? "font-prose text-sm text-muted-foreground"
+              : "font-prose text-sm text-card-foreground"
           }
         >
           {summary}
@@ -121,7 +121,7 @@ export function ConfirmCard({
 
       {amountCents === undefined ? null : (
         <CardContent>
-          <p className="font-mono text-2xl font-bold tracking-tight">
+          <p className="text-2xl font-bold tracking-tight">
             {formatMoney(amountCents)}
           </p>
         </CardContent>
@@ -129,7 +129,7 @@ export function ConfirmCard({
 
       {presentation.hint ? (
         <CardContent>
-          <p className="rounded-lg bg-surface-paper px-3 py-2 font-serif text-sm text-muted-foreground">
+          <p className="rounded-lg bg-surface-paper px-3 py-2 font-prose text-sm text-muted-foreground">
             {presentation.hint}
           </p>
         </CardContent>

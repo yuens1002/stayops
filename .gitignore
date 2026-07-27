@@ -35,3 +35,6 @@ next-env.d.ts
 *.pem
 
 .vercel
+
+# Local-only design mock references (PLAN.md: deliberately not committed)
+docs/SPA chat interface design/

@@ -29,9 +29,7 @@ export function WorkOrderRequestConfirmation({
     >
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="font-mono">
-            Work Order {formatWorkOrderRef(workOrderId)}
-          </span>
+          <span>Work Order {formatWorkOrderRef(workOrderId)}</span>
           <span className="text-muted-foreground">—</span>
           <span>{WORK_ORDER_TYPE_LABELS[workOrderType]}</span>
         </CardTitle>
@@ -42,14 +40,14 @@ export function WorkOrderRequestConfirmation({
         </div>
       </CardHeader>
       <CardContent>
-        <blockquote className="border-l-2 border-accent-tint pl-3 font-serif text-sm">
+        <blockquote className="border-l-2 border-accent-tint pl-3 font-prose text-sm">
           &ldquo;{issue}&rdquo;
         </blockquote>
         <DetailList>
           <DetailRow label="Unit">{unitLabel}</DetailRow>
         </DetailList>
         {message ? (
-          <p className="pt-1 font-serif text-sm text-muted-foreground">
+          <p className="pt-1 font-prose text-sm text-muted-foreground">
             {message}
           </p>
         ) : null}

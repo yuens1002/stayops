@@ -205,6 +205,23 @@ export function formatGuests(guests: number): string {
 }
 
 // ---------------------------------------------------------------------------
+// Names
+// ---------------------------------------------------------------------------
+
+/**
+ * `"Priya Raman"` → `"Priya R."` — full first name + last-name initial, the
+ * calendar/timeline guest treatment (design-pass D4). Single-token names
+ * ("Marisol") render whole; any middle tokens are ignored — the final token is
+ * the surname whose initial is taken.
+ */
+export function abbreviateName(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/);
+  if (parts.length < 2) return parts[0] ?? "";
+  const initial = parts[parts.length - 1].charAt(0).toUpperCase();
+  return `${parts[0]} ${initial}.`;
+}
+
+// ---------------------------------------------------------------------------
 // Work-order references
 // ---------------------------------------------------------------------------
 

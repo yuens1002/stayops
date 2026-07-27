@@ -28,6 +28,16 @@ export type ContractorStatusMeta = {
  */
 export const NEEDS_WORK_ACTION_LABEL = "Fix & resubmit";
 
+/**
+ * ONE badge font weight across the jobs surface (design pass / D5, AC-UI-5).
+ * The §8 status pills already carry `font-heading font-bold`, but the `outline`
+ * (not started) and `destructive` (needs work) variants render at the badge's
+ * base weight — this const is applied to every status badge on the owner Jobs
+ * page and the contractor work-order card so all pills read at the same weight
+ * (Montserrat 700, owner spec §8) regardless of variant.
+ */
+export const JOB_STATUS_BADGE_CLASS = "font-heading font-bold";
+
 export const CONTRACTOR_STATUS_META: Record<
   ContractorJobStatus,
   ContractorStatusMeta

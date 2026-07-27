@@ -198,7 +198,7 @@ function CaptureBody({
     <>
       <DialogHeader>
         <DialogTitle>Add a photo</DialogTitle>
-        <DialogDescription className="font-serif">{stepLabel}</DialogDescription>
+        <DialogDescription className="font-prose">{stepLabel}</DialogDescription>
       </DialogHeader>
 
       <div className="relative overflow-hidden rounded-lg bg-ink/90">
@@ -232,7 +232,7 @@ function CaptureBody({
         {cameraUnavailable ? (
           <p
             data-testid="photo-capture-fallback"
-            className="p-6 text-center font-serif text-sm text-surface-paper"
+            className="p-6 text-center font-prose text-sm text-surface-paper"
           >
             {phase === "denied"
               ? "The camera isn't available — allow camera access, or pick a photo from your gallery."

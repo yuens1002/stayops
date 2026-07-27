@@ -11,7 +11,7 @@ export function RulesList({ rules }: { rules: readonly string[] }) {
       {rules.map((rule) => (
         <li
           key={rule}
-          className="border-b border-divider py-2 font-serif text-sm last:border-b-0"
+          className="border-b border-divider py-2 font-prose text-sm last:border-b-0"
         >
           {rule}
         </li>

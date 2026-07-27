@@ -6,8 +6,12 @@
  * The persistent owner-surface chrome, mounted once by `app/(app)/layout.tsx`
  * so it floats over every page and survives navigation between them:
  *
- * - **Bottom anchor nav** — Properties · Calendar · Jobs · Messages (the agent
- *   is NOT a tab, §2). Active tab derives from the pathname.
+ * - **Page nav** (`OwnerNav`) — Properties · Calendar · Jobs · Messages (the
+ *   agent is NOT a tab, §2). Active tab derives from the pathname. ONE fixed
+ *   bar with responsive placement (design-pass D2 / AC-FN-2): docked to the
+ *   BOTTOM and always visible on mobile, relocated to the TOP at `lg` — not
+ *   two copies. Items stack (icon over label) on mobile and go inline on
+ *   desktop.
  * - **Floating agent button (FAB)** — sparkle icon in the accent, anchored
  *   bottom-right ABOVE the nav on every page, carrying an unread-receipt badge
  *   and a transient receipt peek that retracts after a few seconds (§2).
@@ -62,13 +66,25 @@ function pageLabelFor(pathname: string): string {
   return active?.label ?? "StayOps";
 }
 
-function BottomNav({ pathname }: { pathname: string }) {
+/**
+ * The page nav — one fixed bar, two placements (design-pass D2 / AC-FN-2).
+ *
+ * - Mobile: docked to the bottom (`fixed bottom-0`, `border-t`), always visible
+ *   as the page scrolls; items stack icon-over-label across four equal columns.
+ * - Desktop (`lg`): the same bar pins to the TOP (`lg:top-0 lg:bottom-auto`,
+ *   `lg:border-b`) and its items go inline (icon beside label), left-aligned
+ *   within the 1280px content cap.
+ *
+ * Nav labels are UI text → they inherit the sans base face (globals.css
+ * typography rule); no per-node font class needed.
+ */
+function OwnerNav({ pathname }: { pathname: string }) {
   return (
     <nav
-      data-owner-chrome="bottom-nav"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-card-border bg-surface-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm"
+      data-owner-chrome="nav"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-card-border bg-surface-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:top-0 lg:bottom-auto lg:border-t-0 lg:border-b lg:pb-0"
     >
-      <ul className="mx-auto grid max-w-3xl grid-cols-4">
+      <ul className="mx-auto grid max-w-7xl grid-cols-4 lg:flex lg:justify-start lg:gap-1 lg:px-4">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = pathname.startsWith(href);
           return (
@@ -77,7 +93,7 @@ function BottomNav({ pathname }: { pathname: string }) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
+                  "flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors lg:h-14 lg:flex-row lg:gap-2 lg:px-4 lg:text-sm",
                   active
                     ? "text-primary"
                     : "text-muted-foreground hover:text-foreground",
@@ -122,11 +138,12 @@ export function OwnerChrome() {
 
   return (
     <>
-      <BottomNav pathname={pathname} />
+      <OwnerNav pathname={pathname} />
 
       <Sheet open={open} onOpenChange={handleOpenChange}>
-        {/* FAB + peek: fixed above the nav on every page. */}
-        <div className="fixed right-4 bottom-[calc(4rem+env(safe-area-inset-bottom)+1rem)] z-40 flex items-center gap-2">
+        {/* FAB + peek: fixed bottom-right — above the docked nav on mobile, and
+            clear of the (now top) nav on desktop (`lg:bottom-6`). */}
+        <div className="fixed right-4 bottom-[calc(4rem+env(safe-area-inset-bottom)+1rem)] z-40 flex items-center gap-2 lg:bottom-6">
           <span
             data-owner-chrome="receipt-peek"
             aria-hidden={!peekVisible}
@@ -140,7 +157,7 @@ export function OwnerChrome() {
             <span className="flex size-5 items-center justify-center rounded-full bg-accent-tint text-accent-strong">
               <ZapIcon className="size-3" aria-hidden="true" />
             </span>
-            <span className="font-mono">{AGENT_LATEST_RECEIPT.toolName}</span>
+            <span className="font-system">{AGENT_LATEST_RECEIPT.toolName}</span>
             <span className="text-muted-foreground">· {AGENT_LATEST_RECEIPT.status}</span>
           </span>
 
@@ -155,7 +172,7 @@ export function OwnerChrome() {
               {badge > 0 ? (
                 <span
                   data-owner-chrome="fab-badge"
-                  className="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 py-0.5 font-mono text-[10px] font-bold text-background ring-2 ring-surface-cream"
+                  className="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 py-0.5 text-[10px] font-bold text-background ring-2 ring-surface-cream"
                 >
                   {badge}
                 </span>

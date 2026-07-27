@@ -52,7 +52,7 @@ function AccentColumn({
     <section data-accent={candidate.id} className="flex flex-col gap-5">
       <header>
         <h2 className="text-2xl font-bold">{candidate.label}</h2>
-        <p className="font-serif text-base text-muted-foreground">
+        <p className="font-prose text-base text-muted-foreground">
           {candidate.note}
         </p>
       </header>
@@ -71,7 +71,7 @@ function AccentColumn({
       <Card>
         <CardHeader>
           <CardTitle>Deep clean — Unit 2B</CardTitle>
-          <CardDescription className="font-serif text-sm">
+          <CardDescription className="font-prose text-sm">
             Scheduled after Sam K.&apos;s checkout; Maria has the door code and
             will text when she&apos;s finished.
           </CardDescription>
@@ -91,7 +91,7 @@ function AccentColumn({
                 className="flex items-center justify-between border-b border-divider py-2 last:border-b-0"
               >
                 <dt className="text-xs text-muted-foreground">{label}</dt>
-                <dd className="font-mono text-xs">{value}</dd>
+                <dd className="text-xs">{value}</dd>
               </div>
             ))}
           </dl>
@@ -137,7 +137,7 @@ function AccentColumn({
             </span>
             <div className="flex-1">
               <p className="text-sm font-medium">Wipe counters &amp; sink</p>
-              <p className="font-serif text-sm text-muted-foreground">
+              <p className="font-prose text-sm text-muted-foreground">
                 Food-safe spray only; check behind the coffee maker.
               </p>
             </div>
@@ -146,7 +146,7 @@ function AccentColumn({
             <span className="mt-0.5 size-5 shrink-0 rounded-full border border-input bg-surface-paper" />
             <div className="flex-1">
               <p className="text-sm font-medium">Restock coffee &amp; tea</p>
-              <p className="font-serif text-sm text-muted-foreground">
+              <p className="font-prose text-sm text-muted-foreground">
                 Two of each; note anything running low.
               </p>
             </div>
@@ -167,13 +167,15 @@ export default function ThemeProposalPage() {
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-10">
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold">StayOps theme proposal</h1>
-        <p className="max-w-prose font-serif text-lg">
+        <p className="max-w-prose font-prose text-lg">
           Owner spec §8 rendered on real primitives: cream and paper surfaces,
-          ink text, Montserrat headings, Crimson body, and mono numerals like{" "}
-          <span className="font-mono text-base">WO #481 · $120.00</span>. Pick
-          an accent below — the swap is one line in{" "}
-          <span className="font-mono text-base">app/globals.css</span>{" "}
-          (<span className="font-mono text-base">--accent</span>).
+          ink text, Montserrat headings, Crimson body, and sans-serif numerals
+          like{" "}
+          <span className="text-base font-semibold">WO #481 · $120.00</span>{" "}
+          (mono numerals retired 2026-07-24). Pick an accent below — the swap is
+          one line in{" "}
+          <span className="font-system text-base">app/globals.css</span>{" "}
+          (<span className="font-system text-base">--accent</span>).
         </p>
         <div className="flex items-center gap-3 pt-1">
           {SURFACE_SWATCHES.map((swatch) => (

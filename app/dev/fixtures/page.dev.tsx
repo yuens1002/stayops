@@ -50,7 +50,7 @@ function FixtureSection({ name, envelope }: FixtureEntry) {
   const parsed = surfaceEnvelopeSchema.safeParse(envelope);
   return (
     <section aria-label={name} className="flex flex-col gap-3">
-      <h2 className="border-b border-border pb-1 font-mono text-sm font-semibold">
+      <h2 className="border-b border-border pb-1 font-system text-sm font-semibold">
         {name}
       </h2>
       {parsed.success ? (
@@ -63,7 +63,7 @@ function FixtureSection({ name, envelope }: FixtureEntry) {
           <p className="font-medium text-destructive">
             Fixture is not a valid surface envelope.
           </p>
-          <pre className="mt-2 overflow-x-auto rounded-md bg-muted p-2 font-mono text-xs text-muted-foreground">
+          <pre className="mt-2 overflow-x-auto rounded-md bg-muted p-2 font-system text-xs text-muted-foreground">
             {z.prettifyError(parsed.error)}
           </pre>
         </div>

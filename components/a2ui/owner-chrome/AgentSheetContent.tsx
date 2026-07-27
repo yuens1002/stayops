@@ -36,7 +36,7 @@ function MessageBubble({
     <div className={cn("flex", isOwner ? "justify-end" : "justify-start")}>
       <p
         className={cn(
-          "max-w-[85%] rounded-2xl px-3 py-2 font-serif text-sm",
+          "max-w-[85%] rounded-2xl px-3 py-2 font-prose text-sm",
           isOwner
             ? "rounded-br-sm bg-primary text-primary-foreground"
             : "rounded-bl-sm bg-card text-card-foreground ring-1 ring-card-border",

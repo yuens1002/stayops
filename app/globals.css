@@ -7,12 +7,25 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  /* §8 type scale: Montserrat headings/UI · Crimson body · mono numerals/tokens */
+  /*
+   * Typography roles — the vocabulary every component uses (PLAN.md
+   * "Typography rule"; docs/OWNER-SURFACE-SPEC.md §8, mono-numerals superseded
+   * 2026-07-24). A component asks for a ROLE utility, never a raw font-family:
+   *   font-heading — titles, headers, instructions, steps, badges, key/value pairs
+   *   font-prose   — subtitles, body, prose, message body
+   *   font-system  — system output, tool/function names, URLs, code ONLY
+   * Roles layer on the raw --font-sans/--font-serif/--font-mono wiring below, so
+   * a future rule change is a token edit here, not another component sweep. Sans
+   * is also the base UI face (body/html), so key/value and money/date/ref nodes
+   * inherit the heading role by default — no per-node font class needed.
+   */
   --font-sans: var(--font-montserrat);
   --font-serif: var(--font-crimson);
   --font-mono: var(--font-jetbrains-mono), ui-monospace, "Cascadia Code",
     "SF Mono", Menlo, monospace;
-  --font-heading: var(--font-montserrat);
+  --font-heading: var(--font-sans);
+  --font-prose: var(--font-serif);
+  --font-system: var(--font-mono);
   /* §8 surfaces + ink */
   --color-surface-cream: var(--surface-cream);
   --color-surface-paper: var(--surface-paper);

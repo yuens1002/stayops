@@ -161,7 +161,7 @@ export function StepPhotoStrip({
                   <Button variant="ghost" onClick={() => step(-1)}>
                     Previous
                   </Button>
-                  <span className="font-mono text-xs text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {(lightboxIndex ?? 0) + 1} of {photos.length}
                   </span>
                   <Button variant="ghost" onClick={() => step(1)}>

@@ -9,6 +9,7 @@
  *
  * Server component.
  */
+import { JOB_STATUS_BADGE_CLASS } from "@/components/a2ui/contractor/status";
 import { OwnerJobRow } from "@/components/a2ui/owner-chrome/OwnerJobRow";
 import { OwnerPageHeader } from "@/components/a2ui/owner-chrome/OwnerPageHeader";
 import {
@@ -18,6 +19,7 @@ import {
   type OwnerJob,
   type OwnerRoutine,
 } from "@/components/a2ui/owner-chrome/fixtures";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatMoney } from "@/lib/format";
 
@@ -46,6 +48,7 @@ function JobSection({
 
 function RoutineRow({ routine }: { routine: OwnerRoutine }) {
   const pct = Math.round((routine.visitsDone / routine.visitsPlanned) * 100);
+  const complete = routine.visitsDone >= routine.visitsPlanned;
   return (
     <li
       data-owner-routine={routine.id}
@@ -53,12 +56,22 @@ function RoutineRow({ routine }: { routine: OwnerRoutine }) {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-medium">{routine.title}</p>
-          <p className="mt-0.5 font-serif text-xs text-muted-foreground">
+          <div className="flex items-center gap-2">
+            <p className="font-heading text-sm font-semibold">
+              {routine.title}
+            </p>
+            <Badge
+              variant={complete ? "success" : "routine"}
+              className={JOB_STATUS_BADGE_CLASS}
+            >
+              {complete ? "Complete" : "On track"}
+            </Badge>
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {routine.propertyName} · {routine.contactName} · {routine.cadence}
           </p>
         </div>
-        <span className="shrink-0 font-mono text-xs">
+        <span className="shrink-0 text-xs">
           {formatMoney(routine.monthlyCostCents)}
           <span className="text-muted-foreground"> / mo</span>
         </span>
@@ -76,7 +89,7 @@ function RoutineRow({ routine }: { routine: OwnerRoutine }) {
             style={{ width: `${pct}%` }}
           />
         </div>
-        <span className="font-mono text-[11px] text-muted-foreground">
+        <span className="text-[11px] text-muted-foreground">
           {routine.visitsDone} of {routine.visitsPlanned} visits
         </span>
       </div>

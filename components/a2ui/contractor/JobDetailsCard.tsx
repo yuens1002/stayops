@@ -5,13 +5,12 @@
  * code, parking, supplies location, and any free-text notes. Server component
  * — read-only by nature. Optional catalog fields render only when present.
  */
-import { CarIcon, KeyRoundIcon, PackageIcon, InfoIcon } from "lucide-react";
+import { CarIcon, HomeIcon, KeyRoundIcon, PackageIcon, InfoIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -26,7 +25,11 @@ type DetailField = {
   >;
   label: string;
   icon: LucideIcon;
-  /** Door codes are tokens — §8 renders tokens in monospace. */
+  /**
+   * A door code is a credential the contractor transcribes character-for-
+   * character — a genuine code string, the one case where mono survives the
+   * numeral retirement (PLAN.md "Typography rule"; spec §8's tokens line).
+   */
   mono?: boolean;
 };
 
@@ -37,6 +40,34 @@ const DETAIL_FIELDS: DetailField[] = [
   { key: "notes", label: "Notes", icon: InfoIcon },
 ];
 
+/**
+ * One logistics row rendered as a **key/value pair** (D7): a sans-serif `dt`
+ * label over the value. `valueClassName` carries the per-row face — the sans UI
+ * base for keyed values (property), serif for the prose access notes, and the
+ * surviving mono for the door-code credential.
+ */
+function DetailRow({
+  icon: Icon,
+  label,
+  value,
+  valueClassName,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+  valueClassName: string;
+}) {
+  return (
+    <div className="flex items-start gap-3 border-b border-divider py-2.5 last:border-b-0">
+      <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+      <div className="min-w-0 flex-1">
+        <dt className="text-xs text-muted-foreground">{label}</dt>
+        <dd className={valueClassName}>{value}</dd>
+      </div>
+    </div>
+  );
+}
+
 export function JobDetailsCard(props: JobDetailsCardProps) {
   const { workOrderId, unitLabel } = props;
   const fields = DETAIL_FIELDS.filter((field) => props[field.key]);
@@ -44,45 +75,43 @@ export function JobDetailsCard(props: JobDetailsCardProps) {
   return (
     <Card data-a2ui-component="JobDetailsCard" data-work-order-id={workOrderId}>
       <CardHeader>
-        <p className="font-mono text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {formatWorkOrderNumber(workOrderId)}
         </p>
         <CardTitle>Job details</CardTitle>
-        <CardDescription className="font-serif text-sm">
-          {unitLabel}
-        </CardDescription>
       </CardHeader>
 
       <CardContent>
+        {/* Property renders as a key/value pair (sans), not a serif subtitle
+            (D7). Address is not on this card's frozen props — it rides on the
+            WorkOrderCard summary that carries it. */}
+        <dl>
+          <DetailRow
+            icon={HomeIcon}
+            label="Property"
+            value={unitLabel}
+            valueClassName="text-sm"
+          />
+          {fields.map(({ key, label, icon: Icon, mono }) => (
+            <DetailRow
+              key={key}
+              icon={Icon}
+              label={label}
+              value={props[key] as string}
+              valueClassName={
+                mono
+                  ? "font-system text-base tracking-wide"
+                  : "font-prose text-sm"
+              }
+            />
+          ))}
+        </dl>
         {fields.length === 0 ? (
-          <p className="font-serif text-sm text-muted-foreground">
+          <p className="mt-3 font-prose text-sm text-muted-foreground">
             No access details on file yet — ask the owner here and they&apos;ll
             see it.
           </p>
-        ) : (
-          <dl>
-            {fields.map(({ key, label, icon: Icon, mono }) => (
-              <div
-                key={key}
-                className="flex items-start gap-3 border-b border-divider py-2.5 last:border-b-0"
-              >
-                <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                <div className="min-w-0 flex-1">
-                  <dt className="text-xs text-muted-foreground">{label}</dt>
-                  <dd
-                    className={
-                      mono
-                        ? "font-mono text-base tracking-wide"
-                        : "font-serif text-sm"
-                    }
-                  >
-                    {props[key]}
-                  </dd>
-                </div>
-              </div>
-            ))}
-          </dl>
-        )}
+        ) : null}
       </CardContent>
     </Card>
   );

@@ -68,9 +68,9 @@ function UnknownComponentFallback({
         This part of the conversation could not be displayed.
       </p>
       {type ? (
-        <p className="mt-1 font-mono text-xs text-muted-foreground">{type}</p>
+        <p className="mt-1 font-system text-xs text-muted-foreground">{type}</p>
       ) : null}
-      <pre className="mt-2 overflow-x-auto rounded-md bg-muted p-2 font-mono text-xs text-muted-foreground">
+      <pre className="mt-2 overflow-x-auto rounded-md bg-muted p-2 font-system text-xs text-muted-foreground">
         {describeParseError(error)}
       </pre>
     </div>
@@ -96,8 +96,8 @@ function NotYetImplementedPlaceholder({
       <p className="text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
         Placeholder — not yet implemented
       </p>
-      <p className="mt-1 font-mono text-sm font-medium">{component.type}</p>
-      <pre className="mt-2 max-h-64 overflow-auto rounded-md bg-muted p-2 font-mono text-xs text-muted-foreground">
+      <p className="mt-1 font-system text-sm font-medium">{component.type}</p>
+      <pre className="mt-2 max-h-64 overflow-auto rounded-md bg-muted p-2 font-system text-xs text-muted-foreground">
         {JSON.stringify(component.props, null, 2)}
       </pre>
     </div>

@@ -35,13 +35,13 @@ export function GuestSessionCard({
             ? `${guestName}, here's your private concierge link`
             : "Your private concierge link"}
         </CardTitle>
-        <p className="font-serif text-sm text-muted-foreground">
+        <p className="font-prose text-sm text-muted-foreground">
           Valid for your whole stay at {propertyName} — ask about the space, the
           house rules, or report a problem any time. No account, no password.
         </p>
       </CardHeader>
       <CardContent>
-        <p className="rounded-lg bg-surface-paper px-3 py-2 font-mono text-xs break-all ring-1 ring-card-border">
+        <p className="rounded-lg bg-surface-paper px-3 py-2 font-system text-xs break-all ring-1 ring-card-border">
           {conciergeUrl}
         </p>
         <DetailList>

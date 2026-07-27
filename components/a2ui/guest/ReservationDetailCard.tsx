@@ -105,7 +105,7 @@ export function ReservationDetailCard({
               className="object-cover"
             />
           </div>
-          <p className="font-serif text-sm text-muted-foreground">{address}</p>
+          <p className="font-prose text-sm text-muted-foreground">{address}</p>
         </div>
       ),
     });
@@ -122,7 +122,7 @@ export function ReservationDetailCard({
       value: "manual",
       label: "House manual",
       content: (
-        <p className="font-serif text-sm whitespace-pre-line">{houseManual}</p>
+        <p className="font-prose text-sm whitespace-pre-line">{houseManual}</p>
       ),
     });
   }
@@ -159,7 +159,7 @@ export function ReservationDetailCard({
           <DetailRow label="Check-in">{checkInTime}</DetailRow>
           <DetailRow label="Check-out">{checkOutTime}</DetailRow>
           <DetailRow label="Address">
-            <span className="font-serif text-sm">{address}</span>
+            <span className="font-prose text-sm">{address}</span>
           </DetailRow>
         </DetailList>
 

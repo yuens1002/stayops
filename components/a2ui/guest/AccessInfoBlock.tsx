@@ -37,7 +37,10 @@ function AccessCredential({
         <span className="text-muted-foreground [&_svg]:size-3.5">{icon}</span>
         {label}
       </dt>
-      <dd className="text-right font-mono text-sm font-medium break-all">
+      {/* Wi-Fi password / door code are credentials transcribed character-for-
+          character — genuine code strings, the one case where mono survives the
+          numeral retirement (PLAN.md "Typography rule"). */}
+      <dd className="text-right font-system text-sm font-medium break-all">
         {value}
       </dd>
     </div>
@@ -69,7 +72,7 @@ export function AccessInfoBlock({ accessInfo }: { accessInfo: AccessInfo }) {
             <LockIcon aria-hidden="true" /> Locked
           </Badge>
         </div>
-        <p className="mt-1.5 font-serif text-sm text-muted-foreground">
+        <p className="mt-1.5 font-prose text-sm text-muted-foreground">
           {unlocksOn
             ? `Unlocks ${unlocksOn} — 24 hours before check-in.`
             : "Unlocks 24 hours before check-in."}
@@ -116,7 +119,7 @@ export function AccessInfoBlock({ accessInfo }: { accessInfo: AccessInfo }) {
         ) : null}
       </dl>
       {hasCredentials ? null : (
-        <p className="mt-1.5 font-serif text-sm text-muted-foreground">
+        <p className="mt-1.5 font-prose text-sm text-muted-foreground">
           Your host hasn&apos;t added these yet — ask here and I&apos;ll chase
           them up.
         </p>
