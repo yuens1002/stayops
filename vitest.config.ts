@@ -12,7 +12,8 @@ import { defineConfig } from "vitest/config";
  *
  * The `@/` alias mirrors tsconfig `paths` so suites (and the `lib/*` modules
  * they import, which reference siblings via `@/…`) resolve under vitest, which
- * does not read tsconfig paths on its own.
+ * does not read tsconfig paths on its own. Track F adds `.tsx` suites
+ * (component render tests against the A2UI renderer), so `include` covers both.
  */
 export default defineConfig({
   resolve: {
@@ -21,7 +22,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["tests/**/*.test.ts"],
+    include: ["tests/**/*.test.{ts,tsx}"],
     environment: "node",
   },
 });

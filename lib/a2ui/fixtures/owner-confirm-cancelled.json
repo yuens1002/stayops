@@ -1,0 +1,21 @@
+{
+  "type": "surface",
+  "surfaceId": "sfc-owner-confirm-cancelled",
+  "components": [
+    {
+      "id": "cmp-confirm-cancel-booking-cancelled",
+      "type": "ConfirmCard",
+      "props": {
+        "toolName": "cancel_booking",
+        "summary": "Cancel Rivera stay · Aug 14–18 · refund handled outside the app",
+        "confirmLabel": "Cancel booking",
+        "cancelLabel": "Keep booking",
+        "state": "cancelled"
+      }
+    }
+  ],
+  "dataModel": {
+    "bookingId": "bkg-2102",
+    "contactName": "Rivera"
+  }
+}

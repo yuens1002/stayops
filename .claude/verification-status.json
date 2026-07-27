@@ -13,6 +13,22 @@
       "acs_passed": 8,
       "plan": "docs/features/t1a-contract-amendment/plan.md",
       "acs": "docs/features/t1a-contract-amendment/acs.md"
+    },
+    "feat/track-f": {
+      "status": "verified",
+      "acs_total": 14,
+      "acs_passed": 14,
+      "plan": "docs/features/track-f/plan.md",
+      "acs": "docs/features/track-f/acs.md",
+      "note": "Complete. D1-D8 across 7 commits. 81/81 tests green; next build succeeds with /dev/* excluded from the production route list via .dev.tsx pageExtensions (not just runtime notFound). Owner chrome, both mobile shells, the 24h access gate, and the ConfirmCard expired-inert state all browser-verified. Formatters consolidated to lib/format.ts (money now $x.00 across surfaces). Ready to merge to main."
+    },
+    "feat/track-b": {
+      "status": "verified",
+      "acs_total": 16,
+      "acs_passed": 16,
+      "plan": "docs/features/track-b/plan.md",
+      "acs": "docs/features/track-b/acs.md",
+      "note": "Complete. D1-D12 across commits 75fa741 (impl) + 668a896 (tests+evals). 71/71 tests green vs the seeded dev DB, next build succeeds, evals dry-run validates 12 scenarios + confirm-gating. Opus verifier ran the suites and found no implementation defects; DB hygiene clean (0 orphans). Deferred to M1: live-Gmail enrichment path, live-model eval run (needs AI_GATEWAY_API_KEY), dev-server HTTP round trip for AC-FN-10."
     }
   }
 }

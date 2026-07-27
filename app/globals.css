@@ -7,11 +7,34 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  /* T0 font wiring — the full §8 design-token theme lands at F1 */
+  /* §8 type scale: Montserrat headings/UI · Crimson body · mono numerals/tokens */
   --font-sans: var(--font-montserrat);
   --font-serif: var(--font-crimson);
-  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, monospace;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "Cascadia Code",
+    "SF Mono", Menlo, monospace;
   --font-heading: var(--font-montserrat);
+  /* §8 surfaces + ink */
+  --color-surface-cream: var(--surface-cream);
+  --color-surface-paper: var(--surface-paper);
+  --color-surface-card: var(--surface-card);
+  --color-ink: var(--ink);
+  --color-card-border: var(--card-border);
+  --color-divider: var(--divider);
+  /* accent candidates + derived accent family */
+  --color-accent-green: var(--accent-green);
+  --color-accent-terracotta: var(--accent-terracotta);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-tint: var(--accent-tint);
+  /* §8 status colors (tinted bg + strong fg pills) */
+  --color-status-success: var(--status-success);
+  --color-status-success-tint: var(--status-success-tint);
+  --color-status-success-strong: var(--status-success-strong);
+  --color-status-routine: var(--status-routine);
+  --color-status-routine-tint: var(--status-routine-tint);
+  --color-status-routine-strong: var(--status-routine-strong);
+  --color-status-maintenance: var(--status-maintenance);
+  --color-status-maintenance-tint: var(--status-maintenance-tint);
+  --color-status-maintenance-strong: var(--status-maintenance-strong);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -50,74 +73,109 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * StayOps design tokens — owner spec §8 (docs/OWNER-SURFACE-SPEC.md) is the
+ * source of truth. Every design value lives ONCE here; components reference
+ * variables only (AC-FN-1).
+ */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  /* §8 surfaces + ink */
+  --surface-cream: #efeae0; /* app background */
+  --surface-paper: #faf7f0; /* raised warm surface: sheet, composer, wells */
+  --surface-card: #ffffff; /* cards */
+  --ink: #26241f;
+  --card-border: rgba(0, 0, 0, 0.07); /* §8: 1px card border */
+  --divider: rgba(0, 0, 0, 0.06); /* §8: row dividers, never after last row */
+
+  /*
+   * Accent candidates — terracotta is the mocks' accent (§8); green is the
+   * §8 success-green family (PLAN.md F1: "leaning the green tone").
+   */
+  --accent-green: #4a7a57;
+  --accent-terracotta: #b5533c;
+
+  /* ACCENT PICK — swapping the product accent is exactly this one line.
+   * Owner confirmed green at the F1 checkpoint (2026-07-23), rendered
+   * side-by-side at /dev/theme: green keeps the primary action visually
+   * distinct from the terracotta destructive action. */
+  --accent: var(--accent-green);
+
+  /* §8 status colors; tint/strong recipe matches the mocks' color-mix. */
+  --status-success: #4a7a57;
+  --status-success-tint: color-mix(in oklab, var(--status-success) 14%, white);
+  --status-success-strong: color-mix(in oklab, var(--status-success) 80%, black);
+  --status-routine: #3b5ba5;
+  --status-routine-tint: color-mix(in oklab, var(--status-routine) 14%, white);
+  --status-routine-strong: color-mix(in oklab, var(--status-routine) 80%, black);
+  --status-maintenance: #8a6d3b;
+  --status-maintenance-tint: color-mix(
+    in oklab,
+    var(--status-maintenance) 14%,
+    white
+  );
+  --status-maintenance-strong: color-mix(
+    in oklab,
+    var(--status-maintenance) 80%,
+    black
+  );
+
+  /* §8 cards: 14px radius → rounded-xl = --radius * 1.4 = 0.875rem = 14px */
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+
+  /* ---- shadcn slots wired to the tokens above ---- */
+  --background: var(--surface-cream);
+  --foreground: var(--ink);
+  --card: var(--surface-card);
+  --card-foreground: var(--ink);
+  --popover: var(--surface-card);
+  --popover-foreground: var(--ink);
+  --muted: color-mix(in oklab, var(--surface-cream) 55%, white);
+  --muted-foreground: color-mix(in srgb, var(--ink) 60%, transparent);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: var(--card-border);
+  --input: var(--card-border);
+  --chart-1: var(--status-success);
+  --chart-2: var(--status-routine);
+  --chart-3: var(--status-maintenance);
+  --chart-4: var(--accent-terracotta);
+  --chart-5: var(--ink);
+  --sidebar: var(--surface-paper);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--accent);
+  --sidebar-primary-foreground: var(--surface-card);
+  --sidebar-accent: var(--accent-tint);
+  --sidebar-accent-foreground: var(--accent-strong);
+  --sidebar-border: var(--card-border);
+  --sidebar-ring: var(--accent);
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+/*
+ * Accent-derived slots. Declared for :root AND any [data-accent] scope so a
+ * subtree can preview a candidate (e.g. /dev/theme renders both side-by-side)
+ * while the product-wide pick stays the single --accent line above.
+ * Tint/strong recipe comes from the mocks (StayOps Workflow Options).
+ */
+:root,
+[data-accent] {
+  --accent-strong: color-mix(in oklab, var(--accent) 80%, black);
+  --accent-tint: color-mix(in oklab, var(--accent) 14%, white);
+  --accent-foreground: var(--surface-card);
+  --primary: var(--accent);
+  --primary-foreground: var(--surface-card);
+  --secondary: var(--accent-tint);
+  --secondary-foreground: var(--accent-strong);
+  --ring: var(--accent);
 }
+
+[data-accent="green"] {
+  --accent: var(--accent-green);
+}
+
+[data-accent="terracotta"] {
+  --accent: var(--accent-terracotta);
+}
+
+/* Dark scheme is out of scope for v1 (light theme is the product — §8). */
 
 @layer base {
   * {
@@ -128,5 +186,13 @@
   }
   html {
     @apply font-sans;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading;
   }
 }

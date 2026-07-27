@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
-import { Montserrat, Crimson_Text } from "next/font/google";
+import { Montserrat, Crimson_Text, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
+// §8 type scale: Montserrat headings/UI, Crimson body, mono for numerals/tokens.
 const montserrat = Montserrat({
   variable: "--font-montserrat",
   subsets: ["latin"],
@@ -11,6 +12,11 @@ const montserrat = Montserrat({
 const crimsonText = Crimson_Text({
   variable: "--font-crimson",
   weight: ["400", "600"],
+  subsets: ["latin"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
   subsets: ["latin"],
 });
 
@@ -27,7 +33,7 @@ export default function RootLayout({
   const inner = (
     <html
       lang="en"
-      className={`${montserrat.variable} ${crimsonText.variable} h-full antialiased`}
+      className={`${montserrat.variable} ${crimsonText.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
