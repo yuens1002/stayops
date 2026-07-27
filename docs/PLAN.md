@@ -282,6 +282,39 @@ Restructured 2026-07-22 (from a strictly sequential phase list) to maximize conc
 
 **Post-golden-path enhancements** (any order, after M3): voice I/O (Grok STT/TTS), the Google Voice channel.
 
+## Post-launch iterations — design review (2026-07-24) → 2A / 2B / 3
+
+After Tracks B and F verified, the owner walked the delivered surfaces and produced a design punch-list. It splits into three iterations, each with its own plan + ACs under `docs/features/`:
+
+- **Iteration 2A — Design pass** (`docs/features/design-pass/`): presentation-only revisions to delivered surfaces. Includes the **typography rule change** below, the app layout shell (1280px content cap, docked mobile nav, top nav on desktop), property/calendar/jobs/guest-card/work-order presentation fixes, and the **guest + contractor landing pages and nav** — the delivered D7 shells dropped straight into a scripted chat stream with no landing or nav. Contracts stay frozen; landing pages are page chrome, not A2UI catalog components.
+- **Iteration 2B — Surface features** (`docs/features/surface-features/`): the items needing real queries or new state. Centerpiece is the **owner landing dashboard** at `/` (replacing the T0 scaffold) — a **triage-first** layout (NEEDS YOU → TODAY → THIS MONTH → RECENT ACTIVITY) assembled entirely from Track B data already built (`tool_invocations`, sync/enrichment events, `submitted_for_review` work orders, the enrichment review bucket, booking dates, mirrored expenses). Plus calendar month-switching + tap-to-reveal detail, read-only job details, and editing a submitted work order within its due window. **Load-bearing rule: dashboard tiles are agent launchers, not controls** — every actionable tile stages a request into the agent sheet, never mutates inline, or the "read-only · changes via agent" lock chip becomes a lie.
+- **Iteration 3 — Messaging** (`docs/features/messaging/`): elevates the human Messages threads (which the pivot left minimal-but-unaffected) into a real messaging app, and adds an AI thread summary. This is the **first schema amendment since T1a** — see below. Note this is human messaging + summary; the **agent-session features** deferred by the pivot (auto-titling, cross-session resume, context-assembly) remain deferred and are NOT in this iteration.
+
+### Typography rule (owner decision 2026-07-24) — supersedes OWNER-SURFACE-SPEC §8 mono numerals
+
+Authoritative font-face usage, applied repo-wide in 2A/D1:
+- **sans-serif** — titles, headers, instructions, steps, badges, table key/value pairs.
+- **serif** — subtitles, prose, body text, message body.
+- **mono** — system output, function calls, code **only** (URLs like `stayops.app/g/8f3k2`, tool names like `create_job`).
+
+§8's mono-numeral treatment (money, dates, work-order refs in mono) is **retired** — those render sans-serif as key/value pairs. Money renders with cents (`$85.00`) via `lib/format.ts`.
+
+### Messaging architecture (Iteration 3, intended implementation)
+
+Current state (Track B): `conversations`/`messages` are a flat append-and-read log; `messageService` does create-thread-or-append, list, and an idempotency guard — no edit, delete, read state, or summary.
+
+**Schema amendment (T1a-style, D1 checkpoint):**
+- Message lifecycle on `messages`: `edited_at`, `deleted_at` (**soft delete — a tombstone, never a hard delete**, because threads are the operational record of what was agreed), and per-participant read state (monotonic).
+- A **thread-summary cache** (its own table/columns): the generated summary text, citation offsets, and `covers_through` — the id of the newest message the summary was computed over.
+
+**Summary generation — cache-keyed, lazy regenerate-on-read** (deliberately NOT per-load and NOT per-message):
+- On thread open, compare the thread's newest message id to `covers_through`. **Hit** (no newer message) → serve cached summary, **zero model calls**. **Miss** → regenerate over the full thread (the whole thread fits one prompt — **no RAG**), persist text + citations + new `covers_through`, serve. The model call is lazy, on read, once per burst of new messages — a quiet thread opened ten times costs one generation.
+- **Every summary claim is a citation** (`{message_id, span}`) that taps through to its source message — the summary is an index into the record, not a replacement for it. A claim that can't cite its source is a bug, tested as one. A citation to a tombstoned message degrades to "message removed", never a broken link.
+- Summary **actions stage into the agent** (same launcher rule as 2B dashboard tiles), never mutate inline.
+- Thread opens to the **summary card expanded with the full thread visible underneath** — the record is never hidden.
+
+**Deferred until usage justifies it** (each a clean add later; listed so the plan matches real cost, not the scary version): **RAG/retrieval** (a thread fits a prompt), **push notifications** (the 2B NEEDS YOU queue is the notification surface — an unread thread is a triage row), **realtime delivery** (poll on focus/interval; a dedicated thread stream waits until the M1 agent-SSE work settles). Platform-mock features explicitly out unless requested: translation toggle, reactions, scheduled/quick replies, cross-platform send-back-to-Airbnb.
+
 ## Dev & verification environment
 
 How work gets validated with substantive evidence (the AC docs reference these methods):
