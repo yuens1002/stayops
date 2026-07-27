@@ -25,45 +25,20 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Renderer } from "@/components/a2ui/Renderer";
 import { PhotoCaptureDialog } from "@/components/a2ui/contractor/PhotoCaptureDialog";
 import { CATALOG_COMPONENT_NAMES } from "@/lib/a2ui/catalog";
-import {
-  surfaceEnvelopeSchema,
-  type SurfaceComponent,
-} from "@/lib/a2ui/protocol";
 
-import { loadFixtureFiles } from "./helpers/fixtures";
+import { componentFromFixture, loadFixtureComponents } from "./helpers/fixtures";
 
 afterEach(cleanup);
 
 const FALLBACK = '[data-a2ui="fallback"]';
 const PLACEHOLDER = '[data-a2ui="placeholder"]';
 
-type NamedComponent = { fixture: string; component: SurfaceComponent };
-
-/** Every component instance across every committed fixture, in file order. */
-function fixtureComponents(): NamedComponent[] {
-  const out: NamedComponent[] = [];
-  for (const { name, envelope } of loadFixtureFiles()) {
-    const surface = surfaceEnvelopeSchema.parse(envelope);
-    for (const component of surface.components) {
-      out.push({ fixture: name, component });
-    }
-  }
-  return out;
-}
-
-/** The component at `index` of a named fixture file (validated envelope). */
-function componentFromFixture(fileName: string, index = 0): SurfaceComponent {
-  const file = loadFixtureFiles().find((entry) => entry.name === fileName);
-  if (!file) throw new Error(`Fixture ${fileName} not found`);
-  return surfaceEnvelopeSchema.parse(file.envelope).components[index];
-}
-
 // ---------------------------------------------------------------------------
 // AC-TST-1 — every catalog component renders from its fixture
 // ---------------------------------------------------------------------------
 
 describe("Every catalog component renders from its fixture (AC-TST-1)", () => {
-  const all = fixtureComponents();
+  const all = loadFixtureComponents();
 
   it.each(
     all.map(
