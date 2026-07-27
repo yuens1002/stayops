@@ -109,8 +109,12 @@ Three card sections, most recent first:
 
 ## 8. Visual language (from the prototype)
 
-- Cream/paper palette `#EFEAE0 / #FAF7F0`, ink `#26241f`; accent terracotta `#B5533C`; success `#4A7A57`; routine blue `#3B5BA5`; maintenance ochre `#8A6D3B`.
-- Headings/UI: Montserrat; body/info text: Crimson Text (serif); tool names & tokens: ui-monospace.
+> **Superseded in part (2026-07-24).** Two decisions since this spot froze override the originals below; the rest of §8 stands.
+> - **Accent is GREEN** `#4A7A57` (owner pick at the Track F F1 checkpoint), not terracotta. Terracotta survives as a status/destructive tint only. Swap point: `app/globals.css` `--accent`.
+> - **Mono numerals are RETIRED** (owner typography decision — see PLAN.md "Typography rule"). Money, dates, and work-order refs render **sans-serif** as key/value pairs; mono is reserved for system output, function/tool names, and code only. The "tool names & tokens: ui-monospace" line below still holds for tool names; it no longer extends to numerals.
+
+- Cream/paper palette `#EFEAE0 / #FAF7F0`, ink `#26241f`; accent terracotta `#B5533C`; success `#4A7A57`; routine blue `#3B5BA5`; maintenance ochre `#8A6D3B`. *(Accent now green per the note above.)*
+- Headings/UI: Montserrat; body/info text: Crimson Text (serif); tool names & tokens: ui-monospace. *(Numerals are no longer mono — see the note above.)*
 - Cards: white, 1px `rgba(0,0,0,0.07)` border, 14px radius; row dividers `rgba(0,0,0,0.06)`, never after the last row.
 - Status pills: tinted bg + strong fg, Montserrat 700.
 - Icons: 24×24 stroke (Feather-style), inline SVG, used for location/due/rate/guests/pets metadata rows.
