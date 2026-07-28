@@ -19,6 +19,11 @@
         "guests": 2,
         "totalCents": 110000,
         "address": "18 Schooner Lane, Harborview, ME 04338",
+        "description": "A breezy coastal bungalow two blocks from the jetty — screened porch, outdoor shower, and bikes for the boardwalk. The whole unit is yours, with a heat-pumped great room and a deck that catches the afternoon light off the water.",
+        "bedrooms": 3,
+        "bathrooms": 2,
+        "features": ["Whole unit", "Waterfront", "Screened porch"],
+        "amenities": ["Bikes included", "Fast wifi", "Outdoor shower", "Free parking"],
         "accessInfo": {
           "locked": false,
           "wifiNetwork": "HarborHouse-Guest",

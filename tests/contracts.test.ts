@@ -6,6 +6,7 @@
  * fixture file validates (envelope + every component); a mutated fixture
  * (broken prop type) fails.
  */
+import { getTableColumns } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -14,12 +15,14 @@ import {
   catalogPropSchemas,
   isCatalogComponentName,
   parseComponent,
+  reservationDetailCardProps,
   safeParseComponent,
   UnknownCatalogComponentError,
   type CatalogComponentName,
 } from "../lib/a2ui/catalog";
+import { properties, units } from "../lib/db/schema";
 import { surfaceEnvelopeSchema } from "../lib/a2ui/protocol";
-import { loadFixtureFiles } from "./helpers/fixtures";
+import { componentFromFixture, loadFixtureFiles } from "./helpers/fixtures";
 
 const fixtures = loadFixtureFiles();
 
@@ -174,4 +177,60 @@ describe("catalog rejection", () => {
       ).toBe(false);
     }
   });
+});
+
+// ---------------------------------------------------------------------------
+// Amendment 2026-07-28 — space detail on units/properties + reservation card.
+// The schema (units: description/features/amenities/bedrooms/bathrooms;
+// properties: description) and catalog (reservationDetailCardProps gains the
+// same fields) are the new frozen contract; these assertions pin them.
+// ---------------------------------------------------------------------------
+
+describe("space-detail schema amendment", () => {
+  it("units carry the five new space-detail columns", () => {
+    const columns = getTableColumns(units);
+    for (const name of [
+      "description",
+      "features",
+      "amenities",
+      "bedrooms",
+      "bathrooms",
+    ]) {
+      expect(columns, `units must define column '${name}'`).toHaveProperty(name);
+    }
+  });
+
+  it("properties carry the new description column", () => {
+    expect(
+      getTableColumns(properties),
+      "properties must define column 'description'",
+    ).toHaveProperty("description");
+  });
+});
+
+describe("guest-reservation fixtures carry the extended reservation-detail props", () => {
+  it.each(["guest-reservation.json", "guest-reservation-locked.json"])(
+    "%s populates the amended ReservationDetailCard fields and validates",
+    (fileName) => {
+      const component = componentFromFixture(fileName);
+      expect(component.type).toBe("ReservationDetailCard");
+      const props = reservationDetailCardProps.parse(component.props);
+      expect(props.description, "description must be populated").toBeTruthy();
+      expect(props.bedrooms, "bedrooms must be a positive int").toBeGreaterThan(
+        0,
+      );
+      expect(
+        props.bathrooms,
+        "bathrooms must be a positive int",
+      ).toBeGreaterThan(0);
+      expect(
+        props.features.length,
+        "features chips must be non-empty",
+      ).toBeGreaterThan(0);
+      expect(
+        props.amenities.length,
+        "amenities chips must be non-empty",
+      ).toBeGreaterThan(0);
+    },
+  );
 });

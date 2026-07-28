@@ -1,5 +1,6 @@
 import {
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -24,6 +25,8 @@ export const properties = pgTable("properties", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   address: text("address").notNull(),
+  // Property-level prose for the owner /properties card (2A design review).
+  description: text("description"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -40,6 +43,15 @@ export const units = pgTable(
   unitType: unitTypeEnum("unit_type").notNull(),
   baseNightlyRateCents: integer("base_nightly_rate_cents").notNull(),
   maxGuests: integer("max_guests").notNull(),
+  // Space detail for the guest ReservationDetailCard + owner property card
+  // (2A design review, contract amendment 2026-07-28). description is prose;
+  // features/amenities are short chip labels; bedrooms/bathrooms drive the
+  // "3BR/2BA" config line (maxGuests already carries "Sleeps N").
+  description: text("description"),
+  features: jsonb("features").$type<string[]>().notNull().default([]),
+  amenities: jsonb("amenities").$type<string[]>().notNull().default([]),
+  bedrooms: integer("bedrooms"),
+  bathrooms: integer("bathrooms"),
   houseRules: text("house_rules"),
   status: unitStatusEnum("status").notNull().default("active"),
   // Access info (wifi/door code/house manual) renders on the guest concierge

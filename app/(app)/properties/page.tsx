@@ -12,6 +12,7 @@
  */
 import { CalendarClockIcon, MapPinIcon } from "lucide-react";
 
+import { ChipSection } from "@/components/a2ui/ChipSection";
 import { OwnerPageHeader } from "@/components/a2ui/owner-chrome/OwnerPageHeader";
 import {
   OWNER_PROPERTIES,
@@ -20,30 +21,11 @@ import {
 } from "@/components/a2ui/owner-chrome/fixtures";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatMoney, formatShortDate } from "@/lib/format";
+import { formatBedBath, formatMoney, formatShortDate } from "@/lib/format";
 
 /** `{ bedrooms: 3, bathrooms: 3, sleeps: 9 }` → `"3BR/3BA · Sleeps 9"`. */
 function formatConfig({ bedrooms, bathrooms, sleeps }: PropertyConfig): string {
-  return `${bedrooms}BR/${bathrooms}BA · Sleeps ${sleeps}`;
-}
-
-/** Labelled chip section — FEATURES / AMENITIES (sans label, outline chips). */
-function ChipSection({ label, items }: { label: string; items: readonly string[] }) {
-  if (items.length === 0) return null;
-  return (
-    <div className="flex flex-col gap-1.5">
-      <h3 className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-        {label}
-      </h3>
-      <ul className="flex flex-wrap gap-1.5">
-        {items.map((item) => (
-          <li key={item}>
-            <Badge variant="outline">{item}</Badge>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+  return `${formatBedBath(bedrooms, bathrooms)} · Sleeps ${sleeps}`;
 }
 
 function PropertyCard({ property }: { property: OwnerProperty }) {

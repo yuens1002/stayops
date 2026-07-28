@@ -4,10 +4,13 @@
  * `ReservationDetailCard` — Track F / D3, guest spec §5.1 / §3 (AC-UI-3).
  *
  * Cover photo with the floating status pill, location eyebrow, dates · nights
- * · guests · total, check-in/out times, address, the 24h-gated access block
- * (`AccessInfoBlock` holds the locked/unlocked invariant), then the badge-tab
- * row — Photos · Location · House rules · House manual — each expanding
- * inline. Guestbook is cut from v1 (guest spec §9.7), so there is no fifth tab.
+ * · bed/bath config · guests · total, check-in/out times, address, the listing
+ * description (`ExpandableDescription`, clamped with a More/Less toggle), the
+ * FEATURES + AMENITIES chip sections (`ChipSection`, null-guarded when empty),
+ * the 24h-gated access block (`AccessInfoBlock` holds the locked/unlocked
+ * invariant), then the badge-tab row — Photos · Location · House rules · House
+ * manual — each expanding inline. Guestbook is cut from v1 (guest spec §9.7),
+ * so there is no fifth tab.
  *
  * Client component: the badge tabs are interactive (Radix Tabs). Tabs with no
  * content are not rendered at all rather than rendered empty.
@@ -17,12 +20,15 @@ import type { ReactNode } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ChipSection } from "@/components/a2ui/ChipSection";
 import type { CatalogComponentProps } from "@/components/a2ui/registry";
 
 import { AccessInfoBlock } from "./AccessInfoBlock";
 import { CoverPhoto } from "./CoverPhoto";
 import { DetailList, DetailRow } from "./DetailRow";
+import { ExpandableDescription } from "./ExpandableDescription";
 import {
+  formatBedBath,
   formatDateRange,
   formatGuests,
   formatMoney,
@@ -73,6 +79,11 @@ export function ReservationDetailCard({
   guests,
   totalCents,
   address,
+  description,
+  bedrooms,
+  bathrooms,
+  features,
+  amenities,
   accessInfo,
   photos,
   mapImageUrl,
@@ -80,6 +91,10 @@ export function ReservationDetailCard({
   houseManual,
 }: CatalogComponentProps<"ReservationDetailCard">) {
   const nights = formatNights(checkIn, checkOut);
+  const config =
+    bedrooms !== undefined && bathrooms !== undefined
+      ? formatBedBath(bedrooms, bathrooms)
+      : null;
 
   const tabs: TabPanel[] = [];
   if (photos.length > 0) {
@@ -154,7 +169,10 @@ export function ReservationDetailCard({
             {formatDateRange(checkIn, checkOut)}
             {nights ? ` · ${nights}` : null}
           </DetailRow>
-          <DetailRow label="Guests">{formatGuests(guests)}</DetailRow>
+          <DetailRow label="Guests">
+            {config ? `${config} · ` : null}
+            {formatGuests(guests)}
+          </DetailRow>
           <DetailRow label="Total">{formatMoney(totalCents)}</DetailRow>
           <DetailRow label="Check-in">{checkInTime}</DetailRow>
           <DetailRow label="Check-out">{checkOutTime}</DetailRow>
@@ -162,6 +180,11 @@ export function ReservationDetailCard({
             <span className="font-prose text-sm">{address}</span>
           </DetailRow>
         </DetailList>
+
+        {description ? <ExpandableDescription text={description} /> : null}
+
+        <ChipSection label="Features" items={features} />
+        <ChipSection label="Amenities" items={amenities} />
 
         <AccessInfoBlock accessInfo={accessInfo} />
 

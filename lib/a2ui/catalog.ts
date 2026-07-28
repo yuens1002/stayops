@@ -115,6 +115,15 @@ export const reservationDetailCardProps = z.strictObject({
   guests: z.number().int().positive(),
   totalCents: cents,
   address: z.string().min(1),
+  /** Space prose shown under the summary line, with a "More" expander. */
+  description: z.string().optional(),
+  /** Bedroom / bathroom counts for the "3BR/2BA" config line. */
+  bedrooms: z.number().int().optional(),
+  bathrooms: z.number().int().optional(),
+  /** FEATURES chip section, e.g. ["Whole unit", "Waterfront"]. */
+  features: z.array(z.string().min(1)).default([]),
+  /** AMENITIES chip section, e.g. ["Fast wifi", "Free parking"]. */
+  amenities: z.array(z.string().min(1)).default([]),
   /**
    * Wi-Fi / door-code block — locked until 24h before check-in (guest spec
    * §3): while `locked`, credentials are omitted server-side, never sent.

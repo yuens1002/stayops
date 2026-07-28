@@ -18,6 +18,11 @@
         "guests": 2,
         "totalCents": 74000,
         "address": "91 Ridgeline Road, Waitsfield, VT 05673",
+        "description": "A 1970s A-frame high on the ridge — a wood stove for the primary heat, a sleeping loft under the peak, and a hot tub with a clear view of the stars. The whole cabin is yours, off-grid quiet with well water and stacked firewood on the porch.",
+        "bedrooms": 2,
+        "bathrooms": 1,
+        "features": ["Whole unit", "Wood stove", "Sleeping loft"],
+        "amenities": ["Hot tub", "Fast wifi", "EV plug", "Free parking"],
         "accessInfo": {
           "locked": true,
           "unlocksAt": "2026-08-13T20:00:00Z"

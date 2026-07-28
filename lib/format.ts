@@ -204,6 +204,11 @@ export function formatGuests(guests: number): string {
   return `${guests} ${guests === 1 ? "guest" : "guests"}`;
 }
 
+/** `3, 2` → `"3BR/2BA"` — bed/bath config fragment (guest card, property card). */
+export function formatBedBath(bedrooms: number, bathrooms: number): string {
+  return `${bedrooms}BR/${bathrooms}BA`;
+}
+
 // ---------------------------------------------------------------------------
 // Names
 // ---------------------------------------------------------------------------

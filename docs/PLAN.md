@@ -299,6 +299,13 @@ Authoritative font-face usage, applied repo-wide in 2A/D1:
 
 §8's mono-numeral treatment (money, dates, work-order refs in mono) is **retired** — those render sans-serif as key/value pairs. Money renders with cents (`$85.00`) via `lib/format.ts`.
 
+### Contract amendment — space detail (2026-07-28, T1a-style, re-frozen)
+
+The 2A design review wanted description/features/amenities on the property card and the guest ReservationDetailCard, but those fields lived in neither the db schema nor the frozen catalog. Amended (owner-approved) and re-frozen:
+- **Schema**: `units` += `description`, `features` (jsonb string[]), `amenities` (jsonb string[]), `bedrooms`, `bathrooms`; `properties` += `description`. **Table count unchanged** (columns, not tables).
+- **Catalog**: `reservationDetailCardProps` += `description?`, `bedrooms?`, `bathrooms?`, `features[]`, `amenities[]`. **Component count unchanged at 12** — fields on an existing component, not a new one.
+- Seed + guest fixtures populated; contract tests pin the new columns/fields; the guest card renders them (description with a More expander, FEATURES/AMENITIES chip sections via the shared `ChipSection`, `formatBedBath` for the `3BR/2BA` line). This is the first schema amendment since T1a; owner-page db reads (property card off real data) land at M1.
+
 ### Messaging architecture (Iteration 3, intended implementation)
 
 Current state (Track B): `conversations`/`messages` are a flat append-and-read log; `messageService` does create-thread-or-append, list, and an idempotency guard — no edit, delete, read state, or summary.

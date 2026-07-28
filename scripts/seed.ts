@@ -143,11 +143,15 @@ async function main() {
         id: ID.propertyCedarRidge,
         name: "Cedar Ridge Cabin",
         address: "4180 Timberline Rd, Leavenworth, WA 98826",
+        description:
+          "A wooded mountain retreat above Leavenworth with two stays — the main cabin and a creekside ADU — sharing a hot tub, fire pit, and private forest trails.",
       },
       {
         id: ID.propertyHarborview,
         name: "Harborview Bungalow",
         address: "212 Bayview Ave, Port Townsend, WA 98368",
+        description:
+          "A restored waterfront home in Port Townsend's historic district, a block from the ferry and steps from the farmers market and downtown shops.",
       },
     ])
     .onConflictDoUpdate({
@@ -166,6 +170,17 @@ async function main() {
         unitType: "whole_property",
         baseNightlyRateCents: 28900,
         maxGuests: 6,
+        description:
+          "A cedar-timber cabin backing onto national forest — a vaulted great room with a wood-burning fireplace, a wraparound deck, and a private hot tub under the pines.",
+        features: [
+          "Whole property",
+          "Hot tub",
+          "Wood-burning fireplace",
+          "Mountain views",
+        ],
+        amenities: ["Fast wifi", "Free parking", "Full kitchen", "Washer & dryer"],
+        bedrooms: 3,
+        bathrooms: 2,
         houseRules:
           "No smoking. Quiet hours 10pm-8am. Pets allowed with prior approval. No parties or events.",
         status: "active",
@@ -186,6 +201,12 @@ async function main() {
         unitType: "adu",
         baseNightlyRateCents: 16500,
         maxGuests: 3,
+        description:
+          "A tucked-away creekside studio with its own entrance — a full kitchenette, a queen bed, and a small deck right over the water.",
+        features: ["Private ADU", "Creekside deck", "Own entrance"],
+        amenities: ["Fast wifi", "Kitchenette", "Free parking"],
+        bedrooms: 1,
+        bathrooms: 1,
         houseRules: "No smoking. Quiet hours 10pm-8am. No pets in the ADU.",
         status: "active",
         wifiNetwork: "CedarRidge-Guest",
@@ -203,6 +224,12 @@ async function main() {
         unitType: "whole_property",
         baseNightlyRateCents: 21900,
         maxGuests: 4,
+        description:
+          "A restored waterfront bungalow a block from the ferry — a bright sunroom, a garden patio, and kayaks in the shed for paddling the bay.",
+        features: ["Whole property", "Waterfront", "Garden patio"],
+        amenities: ["Fast wifi", "Kayaks included", "Free parking", "Full kitchen"],
+        bedrooms: 2,
+        bathrooms: 1,
         houseRules: "No smoking. Quiet hours 10pm-8am. Small dogs welcome.",
         status: "active",
         wifiNetwork: "Harborview",

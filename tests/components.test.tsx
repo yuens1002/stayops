@@ -120,6 +120,29 @@ describe("ReservationDetailCard access gate (AC-UI-3)", () => {
 });
 
 // ---------------------------------------------------------------------------
+// AC-UI-6 — ReservationDetailCard description + FEATURES/AMENITIES sections
+// ---------------------------------------------------------------------------
+
+describe("ReservationDetailCard sections (AC-UI-6)", () => {
+  it("renders the description prose, the bed/bath config, and features + amenities chips", () => {
+    const { container } = render(
+      <Renderer component={componentFromFixture("guest-reservation.json")} />,
+    );
+    const text = container.textContent ?? "";
+    // (a) Listing description prose under the summary line.
+    expect(text).toContain("breezy coastal bungalow");
+    // (d) Bed/bath config folded into the summary line.
+    expect(text).toContain("3BR/2BA");
+    // (b/c) FEATURES + AMENITIES sections render their values as Badge chips.
+    const chips = Array.from(
+      container.querySelectorAll('[data-slot="badge"]'),
+    ).map((chip) => chip.textContent);
+    expect(chips).toContain("Waterfront"); // a features chip
+    expect(chips).toContain("Fast wifi"); // an amenities chip
+  });
+});
+
+// ---------------------------------------------------------------------------
 // AC-UI-4 / AC-TST-1 — checklist requirement gate (asserted in jsdom)
 // ---------------------------------------------------------------------------
 
