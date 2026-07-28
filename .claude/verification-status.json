@@ -28,7 +28,15 @@
       "acs_passed": 16,
       "plan": "docs/features/track-b/plan.md",
       "acs": "docs/features/track-b/acs.md",
-      "note": "Complete. D1-D12 across commits 75fa741 (impl) + 668a896 (tests+evals). 71/71 tests green vs the seeded dev DB, next build succeeds, evals dry-run validates 12 scenarios + confirm-gating. Opus verifier ran the suites and found no implementation defects; DB hygiene clean (0 orphans). Deferred to M1: live-Gmail enrichment path, live-model eval run (needs AI_GATEWAY_API_KEY), dev-server HTTP round trip for AC-FN-10."
+      "note": "Complete. D1-D12 across commits 75fa741 (impl) + 668a896 (tests+evals). 71/71 tests green vs the seeded dev DB, next build succeeds, evals dry-run validates 12 scenarios + confirm-gating. Opus verifier ran the suites and found no implementation defects; DB hygiene clean (0 orphans). Deferred to M1: live-Gmail enrichment path, live-model eval run (needs AI_GATEWAY_API_KEY), dev-server HTTP round trip for AC-FN-10. MERGED to main."
+    },
+    "feat/design-pass": {
+      "status": "verified",
+      "acs_total": 17,
+      "acs_passed": 17,
+      "plan": "docs/features/design-pass/plan.md",
+      "acs": "docs/features/design-pass/acs.md",
+      "note": "Iteration 2A complete. Orchestrated via /agentic-orca (21 agents, 0 errors) + a follow-up contract amendment. Branched off main after Track B/F merged in. 132 tests green, tsc/lint clean, next build excludes /dev/*. Browser-confirmed: mono numerals retired, desktop top-nav + 1280px cap, property enrichment, borderless calendar, both landing pages, guest-card sections. Two failures were spec errors in the plan (AC-UI-7 address-as-kv contradicted AC-UI-5; AC-UI-6 tab labels) — corrected. AC-UI-6 sections resolved by the owner-approved space-detail contract amendment (units/properties + reservationDetailCardProps gained description/features/amenities/bed/bath; re-frozen, table+component counts unchanged). Ready to merge to main. Owner-page db reads deferred to M1."
     }
   }
 }
