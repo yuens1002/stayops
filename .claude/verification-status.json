@@ -36,7 +36,15 @@
       "acs_passed": 17,
       "plan": "docs/features/design-pass/plan.md",
       "acs": "docs/features/design-pass/acs.md",
-      "note": "Iteration 2A complete. Orchestrated via /agentic-orca (21 agents, 0 errors) + a follow-up contract amendment. Branched off main after Track B/F merged in. 132 tests green, tsc/lint clean, next build excludes /dev/*. Browser-confirmed: mono numerals retired, desktop top-nav + 1280px cap, property enrichment, borderless calendar, both landing pages, guest-card sections. Two failures were spec errors in the plan (AC-UI-7 address-as-kv contradicted AC-UI-5; AC-UI-6 tab labels) — corrected. AC-UI-6 sections resolved by the owner-approved space-detail contract amendment (units/properties + reservationDetailCardProps gained description/features/amenities/bed/bath; re-frozen, table+component counts unchanged). Ready to merge to main. Owner-page db reads deferred to M1."
+      "note": "Iteration 2A complete + MERGED to main. Orchestrated via /agentic-orca (21 agents, 0 errors) + a follow-up contract amendment. 132 tests green, tsc/lint clean, next build excludes /dev/*. Browser-confirmed: mono numerals retired, desktop top-nav + 1280px cap, property enrichment, borderless calendar, both landing pages, guest-card sections. Two failures were spec errors in the plan (AC-UI-7 address-as-kv contradicted AC-UI-5; AC-UI-6 tab labels) — corrected. AC-UI-6 sections resolved by the owner-approved space-detail contract amendment (units/properties + reservationDetailCardProps gained description/features/amenities/bed/bath; re-frozen, table+component counts unchanged). Owner-page db reads deferred to M1."
+    },
+    "feat/surface-features": {
+      "status": "verified",
+      "acs_total": 17,
+      "acs_passed": 17,
+      "plan": "docs/features/surface-features/plan.md",
+      "acs": "docs/features/surface-features/acs.md",
+      "note": "Iteration 2B complete. Orchestrated via /agentic-orca (23 agents) + a follow-up AC-UI-7 fix. 147 tests green, tsc/lint clean, next build excludes /dev/* with / now the dashboard. Browser-confirmed the triage-first owner dashboard over real seeded data: NEEDS YOU (4 sources + launcher affordances), TODAY timeline, THIS MONTH IN/OUT with stated basis, RECENT ACTIVITY with you/agent/system attribution; shared ActivityFeed also on the contractor landing. Load-bearing launcher invariant (tiles stage, never mutate) enforced structurally + tested. Work-order edit window server-enforced + tested; window-aware revise affordance delegates to the frozen predicate. PROCESS NOTE: this run's verify agents ran against a shared mutating tree, producing stale-snapshot FALSE-NEGATIVE FAILs (AC-FN-4, AC-FN-6) the final tree disproves — future runs must settle the tree before verify (serialize or worktree-isolate). Ready to merge to main. Live SSE reopen wiring + owner-page db reads deferred to M1."
     }
   }
 }
