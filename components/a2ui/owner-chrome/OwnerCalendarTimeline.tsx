@@ -1,37 +1,61 @@
+"use client";
+
 /**
- * `OwnerCalendarTimeline` — owner spec §5.2, revised in design-pass D4.
+ * `OwnerCalendarTimeline` — owner spec §5.2, revised in design-pass D4,
+ * made interactive in 2B / D8 (AC-UI-4, AC-UI-5).
  *
  * The owner calendar is a month TIMELINE, not the guest's single-unit month
  * picker (`BookingCalendar`): rows = units, columns = days, bookings render as
- * horizontal bars spanning check-in → checkout. Design-pass D4 changes the
- * presentation:
+ * horizontal bars spanning check-in → checkout. Design-pass D4 presentation:
  *   - the grid is BORDERLESS — no card frame, no row dividers;
  *   - unit name + config render in serif (`font-prose`);
  *   - guest names abbreviate to first name + last initial (`Priya R.`);
  *   - each bar carries its in-month PERIOD, and — where the data exists
- *     (booking bars) — the per-stay total and per-day rate. This supersedes
- *     §5.2's original "no pricing" rule (owner decision 2026-07-24).
+ *     (booking bars) — the per-stay total and per-day rate.
  * Turnover / maintenance / routine events sit as single-day dots under the bars.
  *
- * Static rendering only — month switching and tap-to-reveal detail are 2B.
+ * 2B / D8 adds the two interactions the design review asked for:
+ *   - a MONTH SWITCHER across a rolling ~12-month window, plus a **Today**
+ *     control that returns to the anchor month, re-rendering the correct bars;
+ *   - TAP-TO-REVEAL detail: every bar and every marker dot is a real button
+ *     that opens a POPOVER (not a hover tooltip — there is no mouseover on
+ *     mobile) with the guest first name + last initial, status, guests · nights
+ *     and total. The popover is keyboard-accessible and dismissible by tap-away
+ *     and Escape (Radix `Popover`).
  *
- * Server component: a read-only view. Day math is UTC so server and client
- * renders agree (matches `lib/format`).
+ * Client component: it owns the selected-month state and the popover triggers.
+ * Day math is UTC so the numbers agree with `lib/format`. "Today" is anchored
+ * to the demo month (`DEMO_TODAY`), not the wall clock, so the grid is
+ * deterministic for the screenshot ACs.
  */
-import { PawPrintIcon } from "lucide-react";
+import { useState } from "react";
+import { ChevronLeftIcon, ChevronRightIcon, PawPrintIcon } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   abbreviateName,
+  formatGuests,
   formatMoney,
   formatMonthLabel,
   formatShortDate,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+import {
+  DEMO_TODAY,
+  OWNER_CALENDAR_ANCHOR,
+  OWNER_CALENDAR_MONTHS,
+} from "./fixtures";
 import type {
   OwnerCalendar,
   TimelineBar,
   TimelineBarKind,
+  TimelineMarker,
   TimelineMarkerKind,
   TimelineRow,
 } from "./fixtures";
@@ -40,10 +64,18 @@ import type {
 const DAY_COLUMN_REM = 1.85;
 /** Sticky unit-label column width (widened for the serif unit + config line). */
 const LABEL_COLUMN = "7.5rem";
-/** Demo "today" within the pinned August-2026 month (see fixtures). */
-const TODAY_DAY = 11;
 
 const WEEKDAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"] as const;
+
+/** One vocabulary for bar + marker kinds — feeds the legend AND the popover. */
+const KIND_LABELS = {
+  booking: "Booking",
+  lease: "Lease · mid-term",
+  block: "Owner block",
+  turnover: "Turnover",
+  maintenance: "Maintenance",
+  routine: "Routine visit",
+} as const satisfies Record<TimelineBarKind | TimelineMarkerKind, string>;
 
 const BAR_KIND_CLASSNAMES = {
   booking: "bg-primary text-primary-foreground",
@@ -58,13 +90,26 @@ const MARKER_KIND_CLASSNAMES = {
 } as const satisfies Record<TimelineMarkerKind, string>;
 
 const LEGEND = [
-  { key: "booking", label: "Booking", swatch: "bg-primary" },
-  { key: "lease", label: "Lease", swatch: "bg-accent-tint" },
-  { key: "block", label: "Owner block", swatch: "bg-muted" },
-  { key: "turnover", label: "Turnover", swatch: "bg-status-success" },
-  { key: "maintenance", label: "Maintenance", swatch: "bg-status-maintenance" },
-  { key: "routine", label: "Routine", swatch: "bg-status-routine" },
-] as const;
+  { key: "booking", swatch: "bg-primary" },
+  { key: "lease", swatch: "bg-accent-tint" },
+  { key: "block", swatch: "bg-muted" },
+  { key: "turnover", swatch: "bg-status-success" },
+  { key: "maintenance", swatch: "bg-status-maintenance" },
+  { key: "routine", swatch: "bg-status-routine" },
+] as const satisfies readonly {
+  key: TimelineBarKind | TimelineMarkerKind;
+  swatch: string;
+}[];
+
+/** Short legend labels — the popover carries the fuller `KIND_LABELS` phrasing. */
+const LEGEND_LABELS: Record<TimelineBarKind | TimelineMarkerKind, string> = {
+  booking: "Booking",
+  lease: "Lease",
+  block: "Owner block",
+  turnover: "Turnover",
+  maintenance: "Maintenance",
+  routine: "Routine",
+};
 
 function parseMonth(month: string): { year: number; monthIndex: number } {
   const [year, monthNumber] = month.split("-").map(Number);
@@ -98,6 +143,120 @@ function barPrice(bar: TimelineBar): string | null {
   return `${formatMoney(bar.totalCents)} · ${formatMoney(bar.nightlyRateCents)}/night`;
 }
 
+/** In-month nights of a bounded bar (checkout day is not a night). */
+function barNights(bar: TimelineBar): number {
+  return bar.endDay - bar.startDay;
+}
+
+// ---------------------------------------------------------------------------
+// Popover detail — the tap-to-reveal panel (AC-UI-5).
+//
+// Typography rule: everything here is a label / key-value (name, status,
+// counts, money, dates) → the sans base face. No prose, no mono.
+// ---------------------------------------------------------------------------
+
+/** One key/value line inside a detail popover. */
+function DetailRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="text-right text-xs font-medium text-foreground">
+        {value}
+      </dd>
+    </div>
+  );
+}
+
+function BarDetail({
+  bar,
+  year,
+  monthIndex,
+}: {
+  bar: TimelineBar;
+  year: number;
+  monthIndex: number;
+}) {
+  const nights = barNights(bar);
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-1.5">
+        <span
+          className={cn(
+            "size-2.5 shrink-0 rounded-full",
+            bar.kind === "booking"
+              ? "bg-primary"
+              : bar.kind === "lease"
+                ? "bg-accent-tint ring-1 ring-card-border"
+                : "bg-muted ring-1 ring-card-border",
+          )}
+          aria-hidden="true"
+        />
+        <span className="font-heading text-sm font-semibold text-foreground">
+          {barName(bar)}
+        </span>
+        {bar.pets ? (
+          <PawPrintIcon className="size-3.5 text-muted-foreground" aria-label="Pets" />
+        ) : null}
+      </div>
+      <dl className="flex flex-col gap-1">
+        <DetailRow label="Status" value={KIND_LABELS[bar.kind]} />
+        {bar.partySize ? (
+          <DetailRow
+            label="Party"
+            value={
+              bar.kind === "booking"
+                ? `${formatGuests(bar.partySize)} · ${nights} ${nights === 1 ? "night" : "nights"}`
+                : formatGuests(bar.partySize)
+            }
+          />
+        ) : null}
+        <DetailRow label="Dates" value={barPeriod(bar, year, monthIndex)} />
+        {bar.totalCents != null ? (
+          <DetailRow label="Total" value={formatMoney(bar.totalCents)} />
+        ) : null}
+      </dl>
+    </div>
+  );
+}
+
+function MarkerDetail({
+  marker,
+  year,
+  monthIndex,
+}: {
+  marker: TimelineMarker;
+  year: number;
+  monthIndex: number;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-1.5">
+        <span
+          className={cn(
+            "size-2.5 shrink-0 rounded-full",
+            MARKER_KIND_CLASSNAMES[marker.kind],
+          )}
+          aria-hidden="true"
+        />
+        <span className="font-heading text-sm font-semibold text-foreground">
+          {marker.label}
+        </span>
+      </div>
+      <dl className="flex flex-col gap-1">
+        <DetailRow label="Type" value={KIND_LABELS[marker.kind]} />
+        <DetailRow
+          label="Date"
+          value={formatShortDate(isoOfDay(year, monthIndex, marker.day))}
+        />
+      </dl>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Grid pieces
+// ---------------------------------------------------------------------------
+
 function TimelineBarSpan({
   bar,
   year,
@@ -113,35 +272,78 @@ function TimelineBarSpan({
   const detail = price ? `${period} · ${price}` : period;
 
   return (
-    <span
-      data-timeline-bar={bar.id}
-      data-bar-kind={bar.kind}
-      style={{ gridColumn: `${bar.startDay} / ${bar.endDay + 1}`, gridRow: 1 }}
-      className={cn(
-        "z-10 flex min-w-0 flex-col justify-center gap-0.5 self-center overflow-hidden rounded-md px-2 py-1 text-[11px] leading-tight",
-        BAR_KIND_CLASSNAMES[bar.kind],
-        bar.continuesBefore && "rounded-l-none",
-        bar.continuesAfter && "rounded-r-none",
-      )}
-    >
-      <span className="flex items-center gap-1">
-        {bar.continuesBefore ? <span aria-hidden="true">‹</span> : null}
-        <span className="truncate font-medium">
-          {bar.partySize ? `${name} · ${bar.partySize}` : name}
-        </span>
-        {bar.pets ? (
-          <PawPrintIcon className="size-3 shrink-0" aria-label="Pets" />
-        ) : null}
-        {bar.continuesAfter ? (
-          <span aria-hidden="true" className="ml-auto">
-            ›
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          data-timeline-bar={bar.id}
+          data-bar-kind={bar.kind}
+          aria-label={`${name}, ${LEGEND_LABELS[bar.kind]}, ${period}`}
+          style={{ gridColumn: `${bar.startDay} / ${bar.endDay + 1}`, gridRow: 1 }}
+          className={cn(
+            "z-10 flex min-w-0 cursor-pointer flex-col justify-center gap-0.5 self-center overflow-hidden rounded-md px-2 py-1 text-left text-[11px] leading-tight outline-none transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background aria-expanded:ring-2 aria-expanded:ring-ring",
+            BAR_KIND_CLASSNAMES[bar.kind],
+            bar.continuesBefore && "rounded-l-none",
+            bar.continuesAfter && "rounded-r-none",
+          )}
+        >
+          <span className="flex items-center gap-1">
+            {bar.continuesBefore ? <span aria-hidden="true">‹</span> : null}
+            <span className="truncate font-medium">
+              {bar.partySize ? `${name} · ${bar.partySize}` : name}
+            </span>
+            {bar.pets ? (
+              <PawPrintIcon className="size-3 shrink-0" aria-label="Pets" />
+            ) : null}
+            {bar.continuesAfter ? (
+              <span aria-hidden="true" className="ml-auto">
+                ›
+              </span>
+            ) : null}
           </span>
-        ) : null}
-      </span>
-      <span data-bar-detail className="truncate opacity-90">
-        {detail}
-      </span>
-    </span>
+          <span data-bar-detail className="truncate opacity-90">
+            {detail}
+          </span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-56">
+        <BarDetail bar={bar} year={year} monthIndex={monthIndex} />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function TimelineMarkerDot({
+  marker,
+  year,
+  monthIndex,
+}: {
+  marker: TimelineMarker;
+  year: number;
+  monthIndex: number;
+}) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          data-timeline-marker={marker.kind}
+          aria-label={`${marker.label}, ${LEGEND_LABELS[marker.kind]}`}
+          style={{ gridColumn: marker.day, gridRow: 2 }}
+          className="group/marker flex cursor-pointer items-center justify-center rounded-full py-0.5 outline-none"
+        >
+          <span
+            className={cn(
+              "size-2 rounded-full ring-offset-1 ring-offset-background transition group-focus-visible/marker:ring-2 group-focus-visible/marker:ring-ring group-aria-expanded/marker:ring-2 group-aria-expanded/marker:ring-ring",
+              MARKER_KIND_CLASSNAMES[marker.kind],
+            )}
+          />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="center" className="w-52">
+        <MarkerDetail marker={marker} year={year} monthIndex={monthIndex} />
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -185,41 +387,106 @@ function TimelineUnitRow({
           />
         ))}
         {row.markers.map((marker) => (
-          <span
+          <TimelineMarkerDot
             key={`${marker.kind}-${marker.day}`}
-            title={marker.label}
-            style={{ gridColumn: marker.day, gridRow: 2 }}
-            className="flex justify-center"
-          >
-            <span
-              data-timeline-marker={marker.kind}
-              className={cn(
-                "size-2 rounded-full",
-                MARKER_KIND_CLASSNAMES[marker.kind],
-              )}
-            />
-            <span className="sr-only">{marker.label}</span>
-          </span>
+            marker={marker}
+            year={year}
+            monthIndex={monthIndex}
+          />
         ))}
       </div>
     </div>
   );
 }
 
-export function OwnerCalendarTimeline({ calendar }: { calendar: OwnerCalendar }) {
+// ---------------------------------------------------------------------------
+// Month switcher + timeline
+// ---------------------------------------------------------------------------
+
+type Today = { month: string; day: number };
+
+export function OwnerCalendarTimeline({
+  months = OWNER_CALENDAR_MONTHS,
+  anchorMonth = OWNER_CALENDAR_ANCHOR,
+  today = DEMO_TODAY,
+}: {
+  months?: readonly OwnerCalendar[];
+  anchorMonth?: string;
+  today?: Today;
+}) {
+  const anchorIndex = Math.max(
+    0,
+    months.findIndex((entry) => entry.month === anchorMonth),
+  );
+  const [index, setIndex] = useState(anchorIndex);
+
+  const calendar = months[index] ?? months[0];
   const { year, monthIndex } = parseMonth(calendar.month);
   const daysInMonth = new Date(Date.UTC(year, monthIndex, 0)).getUTCDate();
-  const days = Array.from({ length: daysInMonth }, (_, index) => {
-    const day = index + 1;
+  const days = Array.from({ length: daysInMonth }, (_, dayIndex) => {
+    const day = dayIndex + 1;
     const weekday = new Date(Date.UTC(year, monthIndex - 1, day)).getUTCDay();
     return { day, weekday, isWeekend: weekday === 0 || weekday === 6 };
   });
 
+  const atStart = index === 0;
+  const atEnd = index === months.length - 1;
+  const onAnchor = calendar.month === anchorMonth;
+  const isTodayColumn = (day: number) =>
+    calendar.month === today.month && day === today.day;
+
   return (
     <section
       data-owner-chrome="calendar-timeline"
+      data-calendar-month={calendar.month}
       className="flex flex-col gap-4"
     >
+      {/* Month switcher (D8 / AC-UI-4): prev / next across the window + Today. */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            data-calendar-nav="prev"
+            aria-label="Previous month"
+            disabled={atStart}
+            onClick={() => setIndex((current) => Math.max(0, current - 1))}
+          >
+            <ChevronLeftIcon />
+          </Button>
+          <span
+            aria-live="polite"
+            className="min-w-[8.5rem] text-center font-heading text-sm font-bold text-foreground"
+          >
+            {formatMonthLabel(year, monthIndex)}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            data-calendar-nav="next"
+            aria-label="Next month"
+            disabled={atEnd}
+            onClick={() =>
+              setIndex((current) => Math.min(months.length - 1, current + 1))
+            }
+          >
+            <ChevronRightIcon />
+          </Button>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          data-calendar-nav="today"
+          disabled={onAnchor}
+          onClick={() => setIndex(anchorIndex)}
+        >
+          Today
+        </Button>
+      </div>
+
       {/* Borderless grid — no card frame, no row dividers (design-pass D4). */}
       <div className="overflow-x-auto">
         <div className="w-max min-w-full">
@@ -245,7 +512,7 @@ export function OwnerCalendarTimeline({ calendar }: { calendar: OwnerCalendar })
                   className={cn(
                     "flex flex-col items-center rounded-md py-0.5",
                     isWeekend && "bg-muted",
-                    day === TODAY_DAY && "ring-1 ring-primary",
+                    isTodayColumn(day) && "ring-1 ring-primary",
                   )}
                 >
                   <span className="text-[11px] text-foreground">{day}</span>
@@ -280,7 +547,7 @@ export function OwnerCalendarTimeline({ calendar }: { calendar: OwnerCalendar })
               )}
             />
             <span className="text-[11px] text-muted-foreground">
-              {entry.label}
+              {LEGEND_LABELS[entry.key]}
             </span>
           </li>
         ))}

@@ -8,8 +8,10 @@
  * need no change when the stub is replaced.
  *
  * Pure types + tiny constructors only — safe to import from server pages and
- * client components alike.
+ * client components alike. (`ActivityDay` is a type-only import, so the client
+ * bundle never pulls in the service that defines it.)
  */
+import type { ActivityDay } from "@/lib/services/activityService";
 
 /** Guest concierge session (guest spec §3: whole-stay tokenized link). */
 export interface GuestSession {
@@ -20,26 +22,6 @@ export interface GuestSession {
   conciergeUrl: string;
   propertyName: string;
   guestName: string;
-}
-
-/**
- * Recent-activity dot tone (contractor spec §2: accent = in-progress, red =
- * flagged/needs-work, green = done). Maps to a semantic status color in the UI —
- * never a raw literal.
- */
-export type ActivityTone = "active" | "flagged" | "done" | "muted";
-
-/** One line of the contractor landing's recent-activity feed. */
-export interface RecentActivityItem {
-  id: string;
-  text: string;
-  tone: ActivityTone;
-}
-
-/** Recent-activity feed grouped by date (contractor spec §2). */
-export interface RecentActivityGroup {
-  dateLabel: string;
-  items: RecentActivityItem[];
 }
 
 /**
@@ -73,11 +55,13 @@ export interface ContractorSession {
   /** Recent-activity feed header, e.g. "Recent activity · July 2026". */
   recentActivityLabel: string;
   /**
-   * Static recent-activity groups shown on the landing. Fixture-fed at this
-   * iteration; live data is 2B, so the field is on the M1-shaped session so the
-   * real resolver can populate it without a UI change.
+   * Recent-activity feed shown on the landing, in the shared `activityService`
+   * (D5) shape rendered by `<ActivityFeed />` — day-grouped, reverse-chron,
+   * each entry carrying its actor class. Fixture-fed on this public surface
+   * (no backend until M1); the real token→session resolver populates the same
+   * field with live data without any UI change.
    */
-  recentActivity: RecentActivityGroup[];
+  activityDays: ActivityDay[];
   /**
    * The contractor's work orders, in list order (contractor spec §3). Drives
    * the drill-down breadcrumb's WO dropdown; the active one selects which stream

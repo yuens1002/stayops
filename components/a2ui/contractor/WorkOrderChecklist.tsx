@@ -64,16 +64,10 @@ import {
   CONTRACTOR_STATUS_META,
   isReadOnlyStatus,
   NEEDS_WORK_ACTION_LABEL,
+  STOCK_LEVEL_LABELS,
 } from "./status";
 
 type ChecklistArea = WorkOrderChecklistProps["areas"][number];
-
-/** Contractor-facing stock answers (contractor spec §5.2). */
-const STOCK_LEVEL_LABELS: Record<StockLevel, string> = {
-  stocked: "Stocked",
-  low: "Low",
-  out: "Out of stock",
-};
 
 /** Banner copy once the checklist is locked (contractor spec §5.4–§5.5). */
 const LOCKED_BANNER_COPY: Partial<Record<ContractorJobStatus, string>> = {

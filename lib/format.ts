@@ -171,6 +171,15 @@ export function formatDateTime(isoDateTime: string): string {
   )}`;
 }
 
+/**
+ * `"2026-08-02T15:00:00Z"` → `"3:00 PM"` — time only, no date. The owner TODAY
+ * timeline (D3) is already scoped to one day, so each row leads with just its
+ * clock time rather than repeating the date.
+ */
+export function formatTimeOfDay(isoDateTime: string): string {
+  return normalizeSpaces(timeOfDay.format(new Date(isoDateTime)));
+}
+
 // ---------------------------------------------------------------------------
 // Nights & counts
 // ---------------------------------------------------------------------------

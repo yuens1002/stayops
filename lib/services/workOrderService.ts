@@ -61,7 +61,8 @@ export type WorkOrderErrorCode =
   | "REVIEW_NOTE_REQUIRED"
   | "STEP_RECORDING_CLOSED"
   | "STEP_REQUIREMENTS_UNMET"
-  | "SUBMIT_GATE_UNMET";
+  | "SUBMIT_GATE_UNMET"
+  | "EDIT_WINDOW_CLOSED";
 
 export class WorkOrderServiceError extends Error {
   constructor(
@@ -525,4 +526,84 @@ export async function markWorkOrderPaid(
 ): Promise<WorkOrder> {
   const workOrder = await requireWorkOrder(workOrderId);
   return transitionWorkOrder(workOrderId, workOrder.status, "paid");
+}
+
+// ---------------------------------------------------------------------------
+// Iteration 2B / D10 — edit a submitted work order within the due window
+// ---------------------------------------------------------------------------
+
+/**
+ * The job's due date/time is its `scheduledAt` (docs/features/surface-features
+ * plan.md, D10 — "before the job's due date/time"). The frozen schema carries
+ * no separate `due_at`, so `scheduledAt` IS the deadline the edit window closes
+ * on; a work order with no `scheduledAt` has no open window (nothing to be
+ * "before").
+ */
+export function workOrderDueAt(workOrder: WorkOrder): Date | null {
+  return workOrder.scheduledAt;
+}
+
+/**
+ * Whether a `submitted_for_review` work order can still be reopened and revised
+ * by the contractor (D10 / AC-FN-6, AC-UI-7). Editable ONLY while:
+ *   - it is in `submitted_for_review` (approved/paid/needs_revision are past the
+ *     reviewable point — an approved or rejected order is out of the window), AND
+ *   - it has a due date/time (`scheduledAt`) that is still in the future.
+ *
+ * Pure predicate (no DB) so the owner/contractor UI shows the edit affordance
+ * on EXACTLY the same rule the server enforces in {@link reopenSubmittedWorkOrder}
+ * — the control is present only while the reopen would actually succeed.
+ */
+export function isWorkOrderEditable(
+  workOrder: WorkOrder,
+  now: Date = new Date(),
+): boolean {
+  if (workOrder.status !== "submitted_for_review") return false;
+  const dueAt = workOrderDueAt(workOrder);
+  return dueAt !== null && now.getTime() < dueAt.getTime();
+}
+
+/**
+ * D10: a contractor reopens a `submitted_for_review` work order to revise it,
+ * while it is still before the job's due date/time and has not yet been approved
+ * or rejected. Refused SERVER-SIDE outside that window:
+ *   - not `submitted_for_review` (already approved/paid, or already reopened) →
+ *     `INVALID_TRANSITION`;
+ *   - past the due date/time (or no due date) → `EDIT_WINDOW_CLOSED`.
+ *
+ * On success the order returns to `needs_revision`, which reopens the checklist
+ * for recording (see {@link STEP_RECORDING_STATUSES}); resubmission then passes
+ * back through {@link submitForReview} — THE SAME submit gate as first time, so
+ * a revision that drops a required step's evidence is rejected exactly as on
+ * first submit. Unlike {@link requestChanges} (the owner's request-changes path)
+ * this is contractor-initiated and takes no review note.
+ */
+export async function reopenSubmittedWorkOrder(
+  workOrderId: string,
+  now: Date = new Date(),
+): Promise<WorkOrder> {
+  const workOrder = await requireWorkOrder(workOrderId);
+
+  if (workOrder.status !== "submitted_for_review") {
+    throw new WorkOrderServiceError(
+      "INVALID_TRANSITION",
+      `Only a "submitted_for_review" work order can be reopened for revision (status: "${workOrder.status}").`,
+    );
+  }
+
+  const dueAt = workOrderDueAt(workOrder);
+  if (dueAt === null || now.getTime() >= dueAt.getTime()) {
+    throw new WorkOrderServiceError(
+      "EDIT_WINDOW_CLOSED",
+      dueAt === null
+        ? `Work order ${workOrderId} has no due date, so its edit window is closed.`
+        : `The edit window closed at ${dueAt.toISOString()} — a past-due work order can no longer be revised.`,
+    );
+  }
+
+  return transitionWorkOrder(
+    workOrderId,
+    "submitted_for_review",
+    "needs_revision",
+  );
 }

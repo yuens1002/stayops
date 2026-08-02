@@ -18,17 +18,17 @@ import {
 } from "@/components/a2ui/AgentSurface";
 import type { ServerEnvelope } from "@/lib/a2ui/protocol";
 import { surfaceEnvelopeSchema } from "@/lib/a2ui/protocol";
-import type {
-  ContractorSession,
-  RecentActivityGroup,
-  WorkOrderNav,
-} from "@/lib/a2ui/session";
+import type { ContractorSession, WorkOrderNav } from "@/lib/a2ui/session";
 import { formatWorkOrderNumber } from "@/lib/format";
 
 import contractorWoCard from "@/lib/a2ui/fixtures/contractor-wo-card.json";
 import contractorJobDetails from "@/lib/a2ui/fixtures/contractor-job-details.json";
 import contractorChecklist from "@/lib/a2ui/fixtures/contractor-checklist-in-progress.json";
-import contractorRecentActivity from "@/lib/a2ui/landing-fixtures/contractor-recent-activity.json";
+import contractorChecklistSubmitted from "@/lib/a2ui/fixtures/contractor-checklist-submitted.json";
+import {
+  CONTRACTOR_ACTIVITY_DAYS,
+  CONTRACTOR_ACTIVITY_LABEL,
+} from "@/lib/a2ui/landing-fixtures/contractor-activity";
 
 export const metadata: Metadata = {
   title: "Your jobs — StayOps",
@@ -90,6 +90,26 @@ function stream485(): ServerEnvelope[] {
   ];
 }
 
+/**
+ * WO #481 — a job already submitted for review: card → the read-only checklist
+ * mirror (D9 / AC-UI-6). The submitted status locks `WorkOrderChecklist` into
+ * its read-only mirror — every step, note, photo, and stock answer visible but
+ * inert — so the contractor can see what they turned in without editing it.
+ */
+function stream481(): ServerEnvelope[] {
+  return [
+    {
+      type: "message",
+      messageId: "msg-wo-481-open",
+      role: "assistant",
+      content:
+        "Unit 2B turnover from Jul 21 — submitted and waiting on the owner's review. Here's what you turned in:",
+    },
+    woCardSurface(2, "sfc-wo-481"),
+    surfaceEnvelopeSchema.parse(contractorChecklistSubmitted),
+  ];
+}
+
 const WORK_ORDERS: WorkOrderNav[] = [
   { id: "wo-482", ref: formatWorkOrderNumber("wo-482"), title: "Turnover · Unit 2B" },
   {
@@ -97,11 +117,17 @@ const WORK_ORDERS: WorkOrderNav[] = [
     ref: formatWorkOrderNumber("wo-485"),
     title: "Turnover · Sunset Cabin",
   },
+  {
+    id: "wo-481",
+    ref: formatWorkOrderNumber("wo-481"),
+    title: "Turnover · Unit 2B (submitted)",
+  },
 ];
 
 const WORK_ORDER_STREAMS: WorkOrderStreams = {
   "wo-482": stream482(),
   "wo-485": stream485(),
+  "wo-481": stream481(),
 };
 
 export default async function ContractorJobPage({
@@ -120,8 +146,8 @@ export default async function ContractorJobPage({
     daySummary: "1 job today · Unit 2B at 11:00 AM · $85 on approval",
     workHubBlurb:
       "This is your work hub — Messages reaches the owner, Calendar shows what's ahead, Jobs is where you submit work.",
-    recentActivityLabel: contractorRecentActivity.label,
-    recentActivity: contractorRecentActivity.groups as RecentActivityGroup[],
+    recentActivityLabel: CONTRACTOR_ACTIVITY_LABEL,
+    activityDays: CONTRACTOR_ACTIVITY_DAYS,
     workOrders: WORK_ORDERS,
   };
 

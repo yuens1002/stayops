@@ -16,6 +16,7 @@ import type {
   ConfirmCardProps,
   ContractorJobStatus,
   ToolReceiptProps,
+  WorkOrderChecklistProps,
   WorkOrderType,
 } from "@/lib/a2ui/catalog";
 
@@ -164,14 +165,109 @@ export type OwnerCalendar = {
   rows: readonly TimelineRow[];
 };
 
-export const OWNER_CALENDAR: OwnerCalendar = {
-  month: DEMO_MONTH,
-  rows: [
-    {
-      unitId: "5eed0000-0000-4000-8000-000000000011",
-      unitLabel: "Main Cabin",
-      config: "2BR/2BA",
-      propertyName: "Cedar Ridge",
+/**
+ * Month switching (2B / D8) turns the single pinned month into a rolling
+ * ~12-month window. To keep the demo honest, the unit ROWS are stable across
+ * months — the calendar is always the same portfolio — while the bars and
+ * markers change per month. So the fixture is factored into:
+ *   - `CALENDAR_UNITS`  — the stable per-unit row identity;
+ *   - `CALENDAR_EVENTS` — month → unitId → that month's bars + markers;
+ * and `getOwnerCalendar(month)` stitches them into an `OwnerCalendar`, filling
+ * an absent month with empty rows (the good, quiet month — not a broken grid).
+ */
+type CalendarUnit = Pick<
+  TimelineRow,
+  "unitId" | "unitLabel" | "config" | "propertyName"
+>;
+
+type UnitEvents = {
+  bars?: readonly TimelineBar[];
+  markers?: readonly TimelineMarker[];
+};
+
+const UNIT_MAIN = "5eed0000-0000-4000-8000-000000000011";
+const UNIT_ADU = "5eed0000-0000-4000-8000-000000000012";
+const UNIT_BUNGALOW = "5eed0000-0000-4000-8000-000000000013";
+
+const CALENDAR_UNITS: readonly CalendarUnit[] = [
+  {
+    unitId: UNIT_MAIN,
+    unitLabel: "Main Cabin",
+    config: "2BR/2BA",
+    propertyName: "Cedar Ridge",
+  },
+  {
+    unitId: UNIT_ADU,
+    unitLabel: "Creekside ADU",
+    config: "1BR/1BA",
+    propertyName: "Cedar Ridge",
+  },
+  {
+    unitId: UNIT_BUNGALOW,
+    unitLabel: "Bungalow",
+    config: "2BR/1BA",
+    propertyName: "Harborview",
+  },
+];
+
+/**
+ * Per-month events. Only the months with real activity are listed; the rest of
+ * the window renders as empty rows. The Creekside ADU carries a mid-term lease
+ * (`Dana Whitfield`) that runs off both edges every month it appears.
+ */
+const CALENDAR_EVENTS: Record<string, Record<string, UnitEvents>> = {
+  "2026-07": {
+    [UNIT_MAIN]: {
+      bars: [
+        {
+          id: "bar-2607-main-bell",
+          label: "Marcus Bell",
+          partySize: 3,
+          kind: "booking",
+          startDay: 18,
+          endDay: 24,
+          nightlyRateCents: 16500,
+          totalCents: 99000,
+        },
+      ],
+      markers: [{ day: 24, kind: "turnover", label: "Turnover" }],
+    },
+    [UNIT_ADU]: {
+      bars: [
+        {
+          id: "bar-2607-adu-whitfield",
+          label: "Dana Whitfield",
+          partySize: 1,
+          kind: "lease",
+          startDay: 1,
+          endDay: 31,
+          continuesBefore: true,
+          continuesAfter: true,
+        },
+      ],
+      markers: [
+        { day: 5, kind: "routine", label: "Grounds care" },
+        { day: 19, kind: "routine", label: "Grounds care" },
+      ],
+    },
+    [UNIT_BUNGALOW]: {
+      bars: [
+        {
+          id: "bar-2607-bung-okonkwo",
+          label: "Nadia Okonkwo",
+          partySize: 2,
+          kind: "booking",
+          startDay: 10,
+          endDay: 14,
+          nightlyRateCents: 21900,
+          totalCents: 87600,
+        },
+      ],
+      markers: [{ day: 14, kind: "turnover", label: "Turnover" }],
+    },
+  },
+  "2026-08": {
+    [UNIT_MAIN]: {
       bars: [
         {
           id: "bar-main-raman",
@@ -197,11 +293,7 @@ export const OWNER_CALENDAR: OwnerCalendar = {
         { day: 6, kind: "maintenance", label: "HVAC filter" },
       ],
     },
-    {
-      unitId: "5eed0000-0000-4000-8000-000000000012",
-      unitLabel: "Creekside ADU",
-      config: "1BR/1BA",
-      propertyName: "Cedar Ridge",
+    [UNIT_ADU]: {
       bars: [
         {
           id: "bar-adu-whitfield",
@@ -220,11 +312,7 @@ export const OWNER_CALENDAR: OwnerCalendar = {
         { day: 20, kind: "routine", label: "Grounds care" },
       ],
     },
-    {
-      unitId: "5eed0000-0000-4000-8000-000000000013",
-      unitLabel: "Bungalow",
-      config: "2BR/1BA",
-      propertyName: "Harborview",
+    [UNIT_BUNGALOW]: {
       bars: [
         {
           id: "bar-bung-ellery",
@@ -240,8 +328,108 @@ export const OWNER_CALENDAR: OwnerCalendar = {
       ],
       markers: [{ day: 20, kind: "turnover", label: "Turnover" }],
     },
-  ],
+  },
+  "2026-09": {
+    [UNIT_MAIN]: {
+      bars: [
+        {
+          id: "bar-2609-main-lindqvist",
+          label: "Grace Lindqvist",
+          partySize: 5,
+          kind: "booking",
+          startDay: 4,
+          endDay: 9,
+          nightlyRateCents: 16500,
+          totalCents: 82500,
+        },
+      ],
+      markers: [
+        { day: 9, kind: "turnover", label: "Turnover" },
+        { day: 15, kind: "maintenance", label: "Deck reseal" },
+      ],
+    },
+    [UNIT_ADU]: {
+      bars: [
+        {
+          id: "bar-2609-adu-whitfield",
+          label: "Dana Whitfield",
+          partySize: 1,
+          kind: "lease",
+          startDay: 1,
+          endDay: 30,
+          continuesBefore: true,
+          continuesAfter: true,
+        },
+      ],
+      markers: [
+        { day: 3, kind: "routine", label: "Grounds care" },
+        { day: 17, kind: "routine", label: "Grounds care" },
+      ],
+    },
+    [UNIT_BUNGALOW]: {
+      bars: [
+        {
+          id: "bar-2609-bung-marsh",
+          label: "Owen Marsh",
+          partySize: 4,
+          kind: "booking",
+          startDay: 12,
+          endDay: 16,
+          nightlyRateCents: 21900,
+          totalCents: 87600,
+        },
+      ],
+      markers: [{ day: 16, kind: "turnover", label: "Turnover" }],
+    },
+  },
 };
+
+/** Stitch the stable units with a month's events into one `OwnerCalendar`. */
+export function getOwnerCalendar(month: string): OwnerCalendar {
+  const monthEvents = CALENDAR_EVENTS[month] ?? {};
+  return {
+    month,
+    rows: CALENDAR_UNITS.map((unit) => {
+      const events = monthEvents[unit.unitId];
+      return {
+        ...unit,
+        bars: events?.bars ?? [],
+        markers: events?.markers ?? [],
+      };
+    }),
+  };
+}
+
+/** `"2026-08", 3` → `"2026-11"` — month arithmetic on the `YYYY-MM` key. */
+function shiftMonth(month: string, delta: number): string {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const at = new Date(Date.UTC(year, monthNumber - 1 + delta, 1));
+  const mm = String(at.getUTCMonth() + 1).padStart(2, "0");
+  return `${at.getUTCFullYear()}-${mm}`;
+}
+
+/** The month "Today" returns to — the demo's current month (`DEMO_MONTH`). */
+export const OWNER_CALENDAR_ANCHOR = DEMO_MONTH;
+
+/** The pinned "today" the grid rings — anchored to the demo month, not the wall clock. */
+export const DEMO_TODAY = { month: OWNER_CALENDAR_ANCHOR, day: 11 } as const;
+
+/** Rolling ~12-month window: 3 months back through 8 forward of the anchor. */
+const WINDOW_MONTHS_BACK = 3;
+const WINDOW_MONTHS_FORWARD = 8;
+
+/** The window's month keys, chronological — the switcher's rail. */
+export const OWNER_CALENDAR_WINDOW: readonly string[] = Array.from(
+  { length: WINDOW_MONTHS_BACK + WINDOW_MONTHS_FORWARD + 1 },
+  (_, index) => shiftMonth(OWNER_CALENDAR_ANCHOR, index - WINDOW_MONTHS_BACK),
+);
+
+/** The window pre-stitched into calendars — one per month, chronological. */
+export const OWNER_CALENDAR_MONTHS: readonly OwnerCalendar[] =
+  OWNER_CALENDAR_WINDOW.map(getOwnerCalendar);
+
+/** The single anchor-month calendar (unchanged shape for non-switching consumers). */
+export const OWNER_CALENDAR: OwnerCalendar = getOwnerCalendar(DEMO_MONTH);
 
 // ---------------------------------------------------------------------------
 // Jobs page (owner spec §5.3 — Work Orders · Routines · Completed)
@@ -263,9 +451,149 @@ export type OwnerJob = {
   /** Departing/arriving party size, when the job is tied to a stay. */
   guests?: number;
   contactName: string;
+  /** Contractor role, e.g. "Cleaner" / "Maintenance" — shown in the detail. */
+  contactRole?: string;
   dueBy: string;
   rateCents: number;
+  /**
+   * Read-only work-order detail (D9 / AC-UI-6). The lifecycle timestamps and the
+   * checklist mirror the owner drills into from the row. All optional: a job
+   * with no `areas` renders detail without a checklist, and each timestamp shows
+   * only once its stage is reached. `areas` borrows the frozen checklist step
+   * shape so the mirror never drifts from the live contractor checklist.
+   */
+  scheduledAt?: string;
+  submittedAt?: string;
+  approvedAt?: string;
+  reviewNote?: string;
+  areas?: WorkOrderChecklistProps["areas"];
 };
+
+// ---------------------------------------------------------------------------
+// Read-only checklist mirrors for the owner Jobs detail (D9)
+// ---------------------------------------------------------------------------
+
+/** Owner-provided reference photos, shared by every turnover mirror. */
+const TURNOVER_EXAMPLE_PHOTOS = {
+  counters:
+    "https://images.stayops.app/templates/turnover/kitchen-counters-example.jpg",
+  bathMirror:
+    "https://images.stayops.app/templates/turnover/bath-mirror-example.jpg",
+} as const;
+
+/** How far along a mirrored turnover checklist is. */
+type TurnoverProgress = "none" | "partial" | "complete";
+
+/**
+ * The standard turnover checklist as a read-only mirror at a given progress.
+ * One source for every turnover job's detail so a `not_started`, `in_progress`,
+ * and a `submitted` job all read as the same checklist at different stages —
+ * mirroring what the contractor's `WorkOrderChecklist` would show.
+ */
+function turnoverAreas(
+  progress: TurnoverProgress,
+): WorkOrderChecklistProps["areas"] {
+  const complete = progress === "complete";
+  const started = progress !== "none";
+  return [
+    {
+      name: "Kitchen",
+      steps: [
+        {
+          stepId: "step-tc-1",
+          label: "Wipe counters, sink & appliances",
+          completed: started,
+          requiresPhoto: true,
+          requiresNote: false,
+          examplePhotoUrl: TURNOVER_EXAMPLE_PHOTOS.counters,
+          photoUrls: started
+            ? ["https://uploads.stayops.app/turnover/counters-01.jpg"]
+            : [],
+        },
+        {
+          stepId: "step-tc-2",
+          label: "Restock consumables",
+          completed: complete,
+          requiresPhoto: false,
+          requiresNote: false,
+          photoUrls: [],
+          stockItems: ["Soap", "Paper towels", "Trash bags"],
+          stockLevels: complete
+            ? { Soap: "stocked", "Paper towels": "low", "Trash bags": "out" }
+            : started
+              ? { Soap: "stocked" }
+              : {},
+        },
+      ],
+    },
+    {
+      name: "Bath",
+      steps: [
+        {
+          stepId: "step-tc-3",
+          label: "Clean shower, vanity & mirror",
+          completed: complete,
+          requiresPhoto: true,
+          requiresNote: false,
+          examplePhotoUrl: TURNOVER_EXAMPLE_PHOTOS.bathMirror,
+          photoUrls: complete
+            ? ["https://uploads.stayops.app/turnover/bath-01.jpg"]
+            : [],
+        },
+        {
+          stepId: "step-tc-4",
+          label: "Replace towels & strip linens",
+          completed: complete,
+          requiresPhoto: false,
+          requiresNote: true,
+          photoUrls: [],
+          note: complete
+            ? "Left two extra beach towels in the hall closet."
+            : undefined,
+        },
+      ],
+    },
+    {
+      name: "Exterior",
+      steps: [
+        {
+          stepId: "step-tc-5",
+          label: "Sweep porch & restack firewood rack",
+          completed: complete,
+          requiresPhoto: false,
+          requiresNote: false,
+          photoUrls: [],
+        },
+      ],
+    },
+  ];
+}
+
+/** The completed maintenance job's mirror (wo-66). */
+const MAINTENANCE_AREAS: WorkOrderChecklistProps["areas"] = [
+  {
+    name: "Mechanical",
+    steps: [
+      {
+        stepId: "step-mnt-hvac",
+        label: "Replace HVAC filter",
+        completed: true,
+        requiresPhoto: true,
+        requiresNote: false,
+        photoUrls: ["https://uploads.stayops.app/maintenance/hvac-filter.jpg"],
+      },
+      {
+        stepId: "step-mnt-smoke",
+        label: "Test smoke & CO detectors",
+        completed: true,
+        requiresPhoto: false,
+        requiresNote: true,
+        photoUrls: [],
+        note: "Both detectors tested; replaced the 9V in the hallway unit.",
+      },
+    ],
+  },
+];
 
 /** Actionable work orders (§5.3 §1), most recent first. */
 export const OWNER_WORK_ORDERS: readonly OwnerJob[] = [
@@ -281,8 +609,12 @@ export const OWNER_WORK_ORDERS: readonly OwnerJob[] = [
     config: "2BR/2BA",
     guests: 4,
     contactName: "Marisol Vega",
+    contactRole: "Cleaner",
     dueBy: "2026-08-13T11:00:00Z",
     rateCents: 12000,
+    scheduledAt: "2026-08-13T11:00:00Z",
+    submittedAt: "2026-08-13T13:42:00Z",
+    areas: turnoverAreas("complete"),
   },
   {
     id: "job-in-progress",
@@ -296,8 +628,11 @@ export const OWNER_WORK_ORDERS: readonly OwnerJob[] = [
     config: "1BR/1BA",
     guests: 2,
     contactName: "Marisol Vega",
+    contactRole: "Cleaner",
     dueBy: "2026-08-12T11:00:00Z",
     rateCents: 12000,
+    scheduledAt: "2026-08-12T11:00:00Z",
+    areas: turnoverAreas("partial"),
   },
   {
     id: "job-needs-work",
@@ -311,8 +646,14 @@ export const OWNER_WORK_ORDERS: readonly OwnerJob[] = [
     config: "2BR/1BA",
     guests: 2,
     contactName: "Marisol Vega",
+    contactRole: "Cleaner",
     dueBy: "2026-08-09T16:00:00Z",
     rateCents: 12000,
+    scheduledAt: "2026-08-09T16:00:00Z",
+    submittedAt: "2026-08-09T18:10:00Z",
+    reviewNote:
+      "Second bedroom linens still look slept-in — please re-strip and send a photo.",
+    areas: turnoverAreas("partial"),
   },
   {
     id: "job-not-started",
@@ -326,8 +667,11 @@ export const OWNER_WORK_ORDERS: readonly OwnerJob[] = [
     config: "2BR/1BA",
     guests: 3,
     contactName: "Marisol Vega",
+    contactRole: "Cleaner",
     dueBy: "2026-08-20T11:00:00Z",
     rateCents: 12000,
+    scheduledAt: "2026-08-20T11:00:00Z",
+    areas: turnoverAreas("none"),
   },
 ];
 
@@ -379,8 +723,13 @@ export const OWNER_COMPLETED_JOBS: readonly OwnerJob[] = [
     address: "4180 Timberline Rd, Leavenworth, WA 98826",
     config: "2BR/2BA",
     contactName: "Dale Hutchins",
+    contactRole: "Maintenance",
     dueBy: "2026-08-05T14:00:00Z",
     rateCents: 9500,
+    scheduledAt: "2026-08-05T14:00:00Z",
+    submittedAt: "2026-08-05T15:20:00Z",
+    approvedAt: "2026-08-05T16:04:00Z",
+    areas: MAINTENANCE_AREAS,
   },
   {
     id: "job-paid",
@@ -394,8 +743,13 @@ export const OWNER_COMPLETED_JOBS: readonly OwnerJob[] = [
     config: "1BR/1BA",
     guests: 1,
     contactName: "Marisol Vega",
+    contactRole: "Cleaner",
     dueBy: "2026-07-29T11:00:00Z",
     rateCents: 12000,
+    scheduledAt: "2026-07-29T11:00:00Z",
+    submittedAt: "2026-07-29T12:35:00Z",
+    approvedAt: "2026-07-29T13:02:00Z",
+    areas: turnoverAreas("complete"),
   },
 ];
 

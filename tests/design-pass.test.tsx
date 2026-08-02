@@ -52,13 +52,12 @@ vi.mock("next/link", () => ({
 import { AgentSurface } from "@/components/a2ui/AgentSurface";
 import { OwnerChrome } from "@/components/a2ui/owner-chrome/OwnerChrome";
 import { Renderer } from "@/components/a2ui/Renderer";
-import type {
-  ContractorSession,
-  GuestSession,
-  RecentActivityGroup,
-} from "@/lib/a2ui/session";
+import type { ContractorSession, GuestSession } from "@/lib/a2ui/session";
 
-import contractorRecentActivity from "@/lib/a2ui/landing-fixtures/contractor-recent-activity.json";
+import {
+  CONTRACTOR_ACTIVITY_DAYS,
+  CONTRACTOR_ACTIVITY_LABEL,
+} from "@/lib/a2ui/landing-fixtures/contractor-activity";
 
 import { componentFromFixture, loadFixtureComponents } from "./helpers/fixtures";
 
@@ -310,8 +309,8 @@ const CONTRACTOR_SESSION: ContractorSession = {
   contractorName: "Marisol",
   daySummary: "1 job today · Unit 2B at 11:00 AM · $85 on approval",
   workHubBlurb: "This is your work hub — Messages, Calendar, Jobs.",
-  recentActivityLabel: contractorRecentActivity.label,
-  recentActivity: contractorRecentActivity.groups as RecentActivityGroup[],
+  recentActivityLabel: CONTRACTOR_ACTIVITY_LABEL,
+  activityDays: CONTRACTOR_ACTIVITY_DAYS,
   workOrders: [
     { id: "wo-482", ref: "WO #482", title: "Turnover · Unit 2B" },
     { id: "wo-485", ref: "WO #485", title: "Turnover · Sunset Cabin" },

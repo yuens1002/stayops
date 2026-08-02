@@ -16,15 +16,18 @@
  */
 import type { ReactNode } from "react";
 
+import { AgentLauncherProvider } from "@/components/a2ui/owner-chrome/agent-launcher";
 import { OwnerChrome } from "@/components/a2ui/owner-chrome/OwnerChrome";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex-1">
-      <div className="mx-auto w-full max-w-7xl px-4 pt-6 pb-28 lg:pt-24 lg:pb-10">
-        {children}
+    <AgentLauncherProvider>
+      <div className="flex-1">
+        <div className="mx-auto w-full max-w-7xl px-4 pt-6 pb-28 lg:pt-24 lg:pb-10">
+          {children}
+        </div>
+        <OwnerChrome />
       </div>
-      <OwnerChrome />
-    </div>
+    </AgentLauncherProvider>
   );
 }

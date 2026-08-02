@@ -9,9 +9,16 @@
  *
  * Presentational (no hooks) so it can render inside the client `OwnerChrome`
  * sheet without pulling extra state. Track F ships zero backend: the composer
- * is inert, wired to the real transport in M1 (D7's swap point).
+ * is inert, wired to the real transport in M1.
+ *
+ * D7 (AC-FN-1): when a NEEDS-YOU tile launches the sheet it arrives with a
+ * `stagedRequest` — the ask pre-loaded into the composer under a "staged"
+ * banner. The prompt is DISPLAYED, not sent; the owner presses send. This is
+ * the whole point of tiles-as-launchers — a tile stages an ask, it never acts.
  */
-import { PaperclipIcon, SendIcon } from "lucide-react";
+import { PaperclipIcon, SendIcon, WandSparklesIcon } from "lucide-react";
+
+import type { StagedAgentRequest } from "@/lib/agent/stagedRequest";
 
 import { ConfirmCard } from "@/components/a2ui/owner/ConfirmCard";
 import { ToolReceipt } from "@/components/a2ui/owner/ToolReceipt";
@@ -48,7 +55,13 @@ function MessageBubble({
   );
 }
 
-export function AgentSheetContent({ pageLabel }: { pageLabel: string }) {
+export function AgentSheetContent({
+  pageLabel,
+  stagedRequest = null,
+}: {
+  pageLabel: string;
+  stagedRequest?: StagedAgentRequest | null;
+}) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Page-context chip (owner spec §3.1: current page injected as context) */}
@@ -89,8 +102,30 @@ export function AgentSheetContent({ pageLabel }: { pageLabel: string }) {
         <ConfirmCard {...AGENT_SHEET_CONFIRM} />
       </div>
 
-      {/* Composer — inert stub (Track F ships no backend) */}
+      {/* Composer — inert stub (Track F ships no backend). When a tile launched
+          the sheet, the staged ask sits pre-loaded here, unsent (D7). */}
       <div className="border-t border-divider bg-surface-paper p-3">
+        {stagedRequest ? (
+          <div
+            data-staged-request
+            data-staged-kind={stagedRequest.request.kind}
+            className="mb-2 flex items-start gap-2 rounded-lg bg-accent-tint px-3 py-2"
+          >
+            <WandSparklesIcon
+              className="mt-0.5 size-4 shrink-0 text-accent-strong"
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-accent-strong">
+                Staged · {stagedRequest.label}
+              </p>
+              <p className="font-prose text-xs text-muted-foreground">
+                {stagedRequest.contextTitle} — review and send; nothing runs
+                until you do.
+              </p>
+            </div>
+          </div>
+        ) : null}
         <div className="flex items-end gap-2">
           <Button
             variant="ghost"
@@ -100,8 +135,17 @@ export function AgentSheetContent({ pageLabel }: { pageLabel: string }) {
           >
             <PaperclipIcon />
           </Button>
-          <div className="flex-1 rounded-2xl bg-card px-3 py-2 text-sm text-muted-foreground ring-1 ring-card-border">
-            Message your agent…
+          <div
+            className={cn(
+              "flex-1 rounded-2xl bg-card px-3 py-2 text-sm ring-1 ring-card-border",
+              stagedRequest ? "text-foreground" : "text-muted-foreground",
+            )}
+          >
+            {stagedRequest ? (
+              <span data-staged-prompt>{stagedRequest.prompt}</span>
+            ) : (
+              "Message your agent…"
+            )}
           </div>
           <Button size="icon-sm" aria-label="Send" disabled>
             <SendIcon />

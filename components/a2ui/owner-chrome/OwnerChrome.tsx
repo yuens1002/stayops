@@ -20,8 +20,11 @@
  *   dismissing (X / overlay / Esc) returns exactly where you were — no
  *   navigation (AC-UI-6).
  *
- * Client component: owns the sheet open state, the badge count, and the peek
- * timer. Track F ships zero backend — the conversation is fixture data.
+ * Client component: owns the badge count and the peek timer; the sheet open
+ * state and any staged agent request are lifted to `AgentLauncherProvider`
+ * (D7), so a NEEDS-YOU tile and the FAB summon the SAME one sheet — the FAB
+ * cold, a tile with its request pre-staged. Track F ships zero backend — the
+ * conversation is fixture data.
  */
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -46,6 +49,7 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
+import { useAgentLauncher } from "./agent-launcher";
 import { AgentSheetContent } from "./AgentSheetContent";
 import { AGENT_LATEST_RECEIPT, AGENT_UNREAD_RECEIPTS } from "./fixtures";
 
@@ -112,7 +116,7 @@ function OwnerNav({ pathname }: { pathname: string }) {
 
 export function OwnerChrome() {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  const { sheetOpen, setSheetOpen, stagedRequest } = useAgentLauncher();
   const [badge, setBadge] = useState(AGENT_UNREAD_RECEIPTS);
   const [peekVisible, setPeekVisible] = useState(true);
 
@@ -126,7 +130,7 @@ export function OwnerChrome() {
   }, []);
 
   function handleOpenChange(next: boolean) {
-    setOpen(next);
+    setSheetOpen(next);
     // Opening the sheet clears the "receipts since last open" badge + peek (§2).
     if (next) {
       setBadge(0);
@@ -140,7 +144,7 @@ export function OwnerChrome() {
     <>
       <OwnerNav pathname={pathname} />
 
-      <Sheet open={open} onOpenChange={handleOpenChange}>
+      <Sheet open={sheetOpen} onOpenChange={handleOpenChange}>
         {/* FAB + peek: fixed bottom-right — above the docked nav on mobile, and
             clear of the (now top) nav on desktop (`lg:bottom-6`). */}
         <div className="fixed right-4 bottom-[calc(4rem+env(safe-area-inset-bottom)+1rem)] z-40 flex items-center gap-2 lg:bottom-6">
@@ -193,7 +197,10 @@ export function OwnerChrome() {
               and leaves a receipt.
             </SheetDescription>
           </SheetHeader>
-          <AgentSheetContent pageLabel={pageLabel} />
+          <AgentSheetContent
+            pageLabel={pageLabel}
+            stagedRequest={stagedRequest}
+          />
         </SheetContent>
       </Sheet>
     </>

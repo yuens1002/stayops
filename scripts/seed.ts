@@ -24,15 +24,18 @@ import type { PgTable } from "drizzle-orm/pg-core";
 
 import * as schema from "../lib/db/schema";
 import {
+  a2uiSurfaces,
   bookings,
   calendarFeeds,
   commSyncState,
   contacts,
+  conversations,
   expenses,
   maintenanceSchedules,
   properties,
   routineSeries,
   routineVisits,
+  toolInvocations,
   units,
   workflowTemplates,
   workflowTemplateSteps,
@@ -77,6 +80,10 @@ const ID = {
   bookingLease: seedUuid(53),
   bookingBlock: seedUuid(54),
   feedMainCabinAirbnb: seedUuid(55),
+  // Today's turnover story (D3 timeline): a guest departs the Bungalow, its
+  // auto-turnover is scheduled, and a new guest arrives — all on the same day.
+  bookingCheckoutToday: seedUuid(56),
+  bookingCheckinToday: seedUuid(57),
   woRequested: seedUuid(61),
   woAssigned: seedUuid(62),
   woInProgress: seedUuid(63),
@@ -84,6 +91,7 @@ const ID = {
   woNeedsRevision: seedUuid(65),
   woApproved: seedUuid(66),
   woPaid: seedUuid(67),
+  woTurnoverToday: seedUuid(68),
   routineSeriesGrounds: seedUuid(71),
   routineVisit1: seedUuid(72),
   routineVisit2: seedUuid(73),
@@ -91,6 +99,30 @@ const ID = {
   expenseHvacRepair: seedUuid(101),
   expenseTurnoverClean: seedUuid(102),
   expenseInsurance: seedUuid(103),
+  // Iteration 2B / D2 — one row per NEEDS YOU triage source that the base seed
+  // did not already cover: a sync-flagged turnover (+ its cancelled booking),
+  // a pending confirm surface (+ its owner agent conversation). The enrichment
+  // review-bucket entry is created through the reconciler, not by fixed id.
+  bookingCancelledSynced: seedUuid(221),
+  woFlaggedTurnover: seedUuid(222),
+  conversationOwnerAgent: seedUuid(223),
+  surfaceConfirmPending: seedUuid(224),
+  // Iteration 2B / D5 — activity feed: audit rows exercising the owner-initiated
+  // + agent-executed actor classes. The system class is already covered by the
+  // woTurnoverToday sync turnover and the enrichment ledger entry the D2 seed
+  // creates through the real reconciler (enrichFromAirbnbEmail below).
+  tiApproveWo: seedUuid(111),
+  tiRequestChanges: seedUuid(112),
+  tiContractorSubmit: seedUuid(113),
+  tiGuestReport: seedUuid(114),
+  // Iteration 2B / D4 — THIS MONTH money summary anchors. The base seed's
+  // bookings/expenses are anchored to "now ± N days", so near a month boundary
+  // they can all fall in the PRIOR month and leave the current month empty.
+  // These two rows are pinned to the 1st of the current UTC month so the owner
+  // dashboard's THIS MONTH section always has a non-zero payout IN and a
+  // non-zero expense OUT to render (getMonthMoney, dashboardService.ts).
+  bookingThisMonthPayout: seedUuid(231),
+  expenseThisMonth: seedUuid(104),
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -111,6 +143,36 @@ function daysFromNow(days: number, hour = 12): Date {
 function nights(checkIn: Date, checkOut: Date): number {
   const MS_PER_DAY = 24 * 60 * 60 * 1000;
   return Math.round((checkOut.getTime() - checkIn.getTime()) / MS_PER_DAY);
+}
+
+/**
+ * `days` from today at a fixed UTC hour. Unlike `daysFromNow` (which anchors to
+ * LOCAL midnight), this pins to the UTC calendar day — so the "today" timeline
+ * rows (D3) land on the same UTC day getTodayTimeline(new Date()) buckets by,
+ * no matter what timezone the seed runs in.
+ */
+function utcHoursFromNow(days: number, utcHour: number): Date {
+  const now = new Date();
+  return new Date(
+    Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate() + days,
+      utcHour,
+    ),
+  );
+}
+
+/**
+ * `day`-of-the-current-UTC-month at `utcHour` — used to pin the THIS MONTH
+ * money anchors (D4) into whatever calendar month the seed runs in, so the
+ * dashboard's month summary is never accidentally empty at a month boundary.
+ */
+function utcDayOfThisMonth(day: number, utcHour: number): Date {
+  const now = new Date();
+  return new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), day, utcHour),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -412,6 +474,48 @@ async function main() {
         checkOut: daysFromNow(17, CHECK_OUT_HOUR),
         status: "confirmed" as const,
       },
+      {
+        // Departs the Bungalow TODAY — the checkout end of the same-day
+        // turnover story on the D3 timeline.
+        id: ID.bookingCheckoutToday,
+        unitId: ID.unitBungalow,
+        kind: "booking" as const,
+        source: "airbnb" as const,
+        externalRef: "airbnb-HMGHI9012Z@airbnb.com",
+        confirmationCode: "HMGHI9012Z",
+        checkIn: utcHoursFromNow(-3, 22),
+        checkOut: utcHoursFromNow(0, 15),
+        guestName: "Nadia Okonkwo",
+        guestEmail: "nadia.okonkwo@example.com",
+        guestPhone: "+13605550188",
+        partySize: 2,
+        pets: false,
+        status: "confirmed" as const,
+        amountCents:
+          nights(utcHoursFromNow(-3, 22), utcHoursFromNow(0, 15)) *
+          BUNGALOW_RATE_CENTS,
+      },
+      {
+        // Arrives at the Bungalow TODAY — the check-in end of the same-day
+        // turnover story (arrival follows the turnover clean).
+        id: ID.bookingCheckinToday,
+        unitId: ID.unitBungalow,
+        kind: "booking" as const,
+        source: "airbnb" as const,
+        externalRef: "airbnb-HMJKL3456A@airbnb.com",
+        confirmationCode: "HMJKL3456A",
+        checkIn: utcHoursFromNow(0, 20),
+        checkOut: utcHoursFromNow(2, 15),
+        guestName: "Owen Brant",
+        guestEmail: "owen.brant@example.com",
+        guestPhone: "+12065550194",
+        partySize: 3,
+        pets: false,
+        status: "confirmed" as const,
+        amountCents:
+          nights(utcHoursFromNow(0, 20), utcHoursFromNow(2, 15)) *
+          BUNGALOW_RATE_CENTS,
+      },
     ])
     .onConflictDoUpdate({
       target: bookings.id,
@@ -515,6 +619,22 @@ async function main() {
         approvedAt: daysFromNow(-12),
         costCents: 12000,
         requestedBy: "owner",
+      },
+      {
+        // Auto-turnover for TODAY's Bungalow checkout (requested_by=system, as
+        // calendar sync would create it) — the turnover row on the D3 timeline,
+        // scheduled between the departure and the next arrival.
+        id: ID.woTurnoverToday,
+        unitId: ID.unitBungalow,
+        bookingId: ID.bookingCheckoutToday,
+        contactId: ID.contactCleaner,
+        workflowTemplateId: ID.templateTurnover,
+        type: "cleaning",
+        status: "assigned",
+        scope: "Turnover clean after the Okonkwo stay checks out today.",
+        scheduledAt: utcHoursFromNow(0, 16),
+        costCents: 12000,
+        requestedBy: "system",
       },
     ])
     .onConflictDoUpdate({
@@ -644,13 +764,269 @@ async function main() {
     .values([{ id: "airbnb_email" as const }])
     .onConflictDoNothing({ target: commSyncState.id });
 
+  // --- Iteration 2B / D2 — NEEDS YOU triage sources ------------------------
+  // Guarantees the seeded world exercises every triage-queue source the owner
+  // dashboard reads (lib/services/triageService.ts). submitted_for_review is
+  // already covered by woSubmitted; here we add the three that were not:
+  //   (a) a sync-flagged turnover + its cancelled booking,
+  //   (b) a pending confirm card persisted on an owner agent surface,
+  //   (c) an unmatched Airbnb email in the enrichment review bucket.
+  //
+  // The ingest modules transitively import @/lib/db (whose client reads
+  // DATABASE_URL at load) — importing them statically would hoist above
+  // loadEnvConfig() and see an unset URL, so load them here, after env is set.
+  const { TURNOVER_FLAG_SENTINEL } = await import("../lib/ingest/calendarSync");
+  const { enrichFromAirbnbEmail } = await import(
+    "../lib/ingest/emailEnrichment"
+  );
+
+  // (a) cancelled platform booking whose in-progress system turnover the sync
+  //     flagged for review (mirrors calendarSync's composeFlagNote wording).
+  await db
+    .insert(bookings)
+    .values([
+      {
+        id: ID.bookingCancelledSynced,
+        unitId: ID.unitBungalow,
+        kind: "booking" as const,
+        source: "airbnb" as const,
+        externalRef: "airbnb-HMCANCEL0777@airbnb.com",
+        confirmationCode: "HMCANCEL0777",
+        checkIn: daysFromNow(1, CHECK_IN_HOUR),
+        checkOut: daysFromNow(4, CHECK_OUT_HOUR),
+        guestName: "Jordan Pike",
+        partySize: 2,
+        status: "cancelled" as const,
+      },
+    ])
+    .onConflictDoUpdate({
+      target: bookings.id,
+      set: conflictUpdateAllExcept(bookings, ["id", "createdAt"]),
+    });
+
+  await db
+    .insert(workOrders)
+    .values([
+      {
+        id: ID.woFlaggedTurnover,
+        unitId: ID.unitBungalow,
+        bookingId: ID.bookingCancelledSynced,
+        contactId: ID.contactCleaner,
+        workflowTemplateId: ID.templateTurnover,
+        type: "cleaning" as const,
+        status: "in_progress" as const,
+        scope:
+          "Turnover clean — auto-created from airbnb booking sync (checkout).",
+        scheduledAt: daysFromNow(4, CHECK_OUT_HOUR),
+        acceptedAt: daysFromNow(-1),
+        costCents: 12000,
+        notes:
+          `${TURNOVER_FLAG_SENTINEL} Platform booking was cancelled while this ` +
+          "turnover was already in progress — needs owner review.",
+        requestedBy: "system" as const,
+      },
+    ])
+    .onConflictDoUpdate({
+      target: workOrders.id,
+      set: conflictUpdateAllExcept(workOrders, ["id", "createdAt"]),
+    });
+
+  // (b) owner agent conversation + a persisted pending confirm surface.
+  await db
+    .insert(conversations)
+    .values([
+      {
+        id: ID.conversationOwnerAgent,
+        subjectType: "owner" as const,
+        subjectRef: "seed-owner",
+        kind: "agent_chat" as const,
+      },
+    ])
+    .onConflictDoUpdate({
+      target: conversations.id,
+      set: conflictUpdateAllExcept(conversations, ["id", "createdAt"]),
+    });
+
+  await db
+    .insert(a2uiSurfaces)
+    .values([
+      {
+        id: ID.surfaceConfirmPending,
+        conversationId: ID.conversationOwnerAgent,
+        components: [
+          {
+            id: "cmp-confirm-approve-turnover",
+            type: "ConfirmCard",
+            props: {
+              toolName: "process_payment",
+              summary:
+                "Marisol Vega · Main Cabin deep clean · paid outside the app, marked here",
+              confirmLabel: "Approve & mark paid",
+              amountCents: 12000,
+              state: "pending",
+            },
+          },
+        ],
+        dataModel: { workOrderId: ID.woSubmitted, contactName: "Marisol Vega" },
+      },
+    ])
+    .onConflictDoUpdate({
+      target: a2uiSurfaces.id,
+      set: conflictUpdateAllExcept(a2uiSurfaces, ["id", "createdAt"]),
+    });
+
+  // (c) one unmatched Airbnb email in the enrichment review bucket, created
+  //     through the real reconciler (idempotent on the Gmail message id) so the
+  //     bucket thread + entry match what listEnrichmentReviewBucket reads.
+  await enrichFromAirbnbEmail({
+    gmailMessageId: "seed-unmatched-airbnb-0001",
+    subject: "Reservation confirmed — your upcoming trip",
+    text:
+      "Reservation confirmed. Confirmation code: HMNOMATCH42. " +
+      "We're getting your stay ready — no matching booking exists in this seed world.",
+    from: "automated@airbnb.com",
+    receivedAt: daysFromNow(-1),
+  });
+
+  // --- activity feed (D5): audit rows across every actor class -------------
+  // The unified feed (lib/services/activityService.ts) attributes each entry
+  // owner-initiated / agent-executed / system. tool_invocations.actor drives
+  // the first two classes (owner_via_agent vs contractor|guest); the system
+  // class is the woTurnoverToday sync turnover + the enrichment ledger entry
+  // above. createdAt is set explicitly (spread across days so the feed groups
+  // into several day sections) and re-anchored on every reseed.
+  await db
+    .insert(toolInvocations)
+    .values([
+      {
+        // owner_via_agent → owner-initiated ("you did it").
+        id: ID.tiApproveWo,
+        actor: "owner_via_agent" as const,
+        toolName: "approve_work_order",
+        args: { workOrderId: ID.woApproved, costCents: 9500 },
+        result: {
+          ok: true,
+          outcome: "Work order approved — $95.00 recorded",
+          href: "/jobs",
+        },
+        entityRefs: {
+          workOrderId: ID.woApproved,
+          expenseId: ID.expenseHvacRepair,
+        },
+        createdAt: daysFromNow(-5, 14),
+      },
+      {
+        // owner_via_agent → owner-initiated.
+        id: ID.tiRequestChanges,
+        actor: "owner_via_agent" as const,
+        toolName: "request_changes",
+        args: { workOrderId: ID.woNeedsRevision, reviewNote: "[redacted]" },
+        result: { ok: true, outcome: "Changes requested; checklist reopened" },
+        entityRefs: { workOrderId: ID.woNeedsRevision },
+        createdAt: daysFromNow(-6, 17),
+      },
+      {
+        // contractor → agent-executed ("the agent did it for you").
+        id: ID.tiContractorSubmit,
+        actor: "contractor" as const,
+        toolName: "submit_for_review",
+        args: { workOrderId: ID.woSubmitted },
+        result: {
+          ok: true,
+          outcome: "Job submitted for review",
+          href: "/jobs",
+        },
+        entityRefs: { workOrderId: ID.woSubmitted },
+        createdAt: daysFromNow(-3, 15),
+      },
+      {
+        // guest → agent-executed.
+        id: ID.tiGuestReport,
+        actor: "guest" as const,
+        toolName: "report_a_problem",
+        args: { bookingId: ID.bookingMidStay, category: "maintenance" },
+        result: {
+          ok: true,
+          outcome: "Problem reported — work order created (maintenance)",
+        },
+        entityRefs: {
+          workOrderId: ID.woRequested,
+          bookingId: ID.bookingMidStay,
+        },
+        createdAt: daysFromNow(-1, 9),
+      },
+    ])
+    .onConflictDoUpdate({
+      target: toolInvocations.id,
+      set: conflictUpdateAllExcept(toolInvocations, ["id"]),
+    });
+
+  // --- Iteration 2B / D4 — THIS MONTH money anchors ------------------------
+  // A recorded payout IN (booking amountCents, check-in on the 1st of this
+  // month) and a recorded expense OUT (incurred on the 1st), so the owner
+  // dashboard's THIS MONTH section always shows both sides non-zero regardless
+  // of when the seed runs. Cancelled bookings are excluded by getMonthMoney, so
+  // this confirmed row is what makes IN demonstrable.
+  await db
+    .insert(bookings)
+    .values([
+      {
+        id: ID.bookingThisMonthPayout,
+        unitId: ID.unitMainCabin,
+        kind: "booking" as const,
+        source: "airbnb" as const,
+        externalRef: "airbnb-HMTHISMONTH01@airbnb.com",
+        confirmationCode: "HMTHISMONTH01",
+        checkIn: utcDayOfThisMonth(1, CHECK_IN_HOUR),
+        checkOut: utcDayOfThisMonth(4, CHECK_OUT_HOUR),
+        guestName: "Elena Marsh",
+        guestEmail: "elena.marsh@example.com",
+        partySize: 3,
+        pets: false,
+        status: "confirmed" as const,
+        amountCents: 3 * MAIN_CABIN_RATE_CENTS,
+      },
+    ])
+    .onConflictDoUpdate({
+      target: bookings.id,
+      set: conflictUpdateAllExcept(bookings, ["id", "createdAt"]),
+    });
+
+  await db
+    .insert(expenses)
+    .values([
+      {
+        id: ID.expenseThisMonth,
+        propertyId: ID.propertyCedarRidge,
+        unitId: ID.unitMainCabin,
+        workOrderId: null,
+        category: "supplies",
+        amountCents: 8400,
+        incurredAt: utcDayOfThisMonth(1, 12),
+        notes: "Guest consumables restock — this-month expense anchor.",
+      },
+    ])
+    .onConflictDoUpdate({
+      target: expenses.id,
+      set: conflictUpdateAllExcept(expenses, ["id"]),
+    });
+
   console.log("Seed complete:");
   console.log("  properties: 2, units: 3, contacts: 2");
   console.log("  workflow template: 1 (Standard Turnover Clean, 5 steps)");
-  console.log("  bookings: 4 (mid-stay + upcoming + lease + block)");
-  console.log("  work orders: 7 (every status incl. needs_revision)");
+  console.log(
+    "  bookings: 8 (mid-stay + upcoming + lease + block + today check-out/in" +
+      " + cancelled-synced + this-month payout)",
+  );
+  console.log(
+    "  work orders: 9 (every status incl. needs_revision + today system turnover" +
+      " + flagged turnover)",
+  );
   console.log("  routine series: 1 (+2 visits), maintenance schedules: 1");
-  console.log("  calendar feeds: 1, expenses: 3, comm_sync_state: airbnb_email cursor");
+  console.log(
+    "  calendar feeds: 1, expenses: 4 (incl. this-month anchor)," +
+      " comm_sync_state: airbnb_email cursor",
+  );
 }
 
 main().catch((err) => {

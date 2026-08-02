@@ -60,6 +60,16 @@ const BUCKET_SUBJECT_TYPE = "owner" as const;
 const BUCKET_SUBJECT_REF = "system:airbnb-email-enrichment";
 const LEDGER_ROLE = "system";
 
+/**
+ * Identity of the enrichment ledger/review-bucket thread, exported so readers
+ * (the D5 activity feed) locate it without re-hardcoding the sentinel strings.
+ */
+export const ENRICHMENT_BUCKET = {
+  subjectType: BUCKET_SUBJECT_TYPE,
+  subjectRef: BUCKET_SUBJECT_REF,
+  role: LEDGER_ROLE,
+} as const;
+
 // ---------------------------------------------------------------------------
 // Input + result types
 // ---------------------------------------------------------------------------

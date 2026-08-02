@@ -39,6 +39,25 @@
         "rateCents": 9000,
         "rateNote": "$90 on approval · paid outside the app"
       }
+    },
+    {
+      "id": "cmp-wo-481",
+      "type": "WorkOrderCard",
+      "props": {
+        "workOrderId": "wo-481",
+        "title": "Turnover",
+        "workOrderType": "cleaning",
+        "status": "submitted",
+        "pendingAcceptance": false,
+        "unitLabel": "Unit 2B",
+        "address": "18 Schooner Lane, Harborview, ME 04338",
+        "config": "3BR/2BA",
+        "dueBy": "2026-07-21T15:00:00Z",
+        "guests": 3,
+        "pets": false,
+        "rateCents": 8500,
+        "rateNote": "$85 on approval · paid outside the app"
+      }
     }
   ],
   "dataModel": {

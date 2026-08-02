@@ -9,7 +9,7 @@
 import type { VariantProps } from "class-variance-authority";
 
 import type { badgeVariants } from "@/components/ui/badge";
-import type { ContractorJobStatus } from "@/lib/a2ui/catalog";
+import type { ContractorJobStatus, StockLevel } from "@/lib/a2ui/catalog";
 
 type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>["variant"]>;
 
@@ -37,6 +37,17 @@ export const NEEDS_WORK_ACTION_LABEL = "Fix & resubmit";
  * (Montserrat 700, owner spec §8) regardless of variant.
  */
 export const JOB_STATUS_BADGE_CLASS = "font-heading font-bold";
+
+/**
+ * Contractor-facing stock answers (contractor spec §5.2). Shared by the
+ * interactive `WorkOrderChecklist` and the read-only `JobDetail` steps mirror
+ * (D9), so both surfaces label a `stocked | low | out` answer identically.
+ */
+export const STOCK_LEVEL_LABELS: Record<StockLevel, string> = {
+  stocked: "Stocked",
+  low: "Low",
+  out: "Out of stock",
+};
 
 export const CONTRACTOR_STATUS_META: Record<
   ContractorJobStatus,

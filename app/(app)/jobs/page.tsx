@@ -10,6 +10,7 @@
  * Server component.
  */
 import { JOB_STATUS_BADGE_CLASS } from "@/components/a2ui/contractor/status";
+import { JobDetailBody } from "@/components/a2ui/JobDetail";
 import { OwnerJobRow } from "@/components/a2ui/owner-chrome/OwnerJobRow";
 import { OwnerPageHeader } from "@/components/a2ui/owner-chrome/OwnerPageHeader";
 import {
@@ -38,7 +39,11 @@ function JobSection({
       <CardContent>
         <ul>
           {jobs.map((job) => (
-            <OwnerJobRow key={job.id} job={job} />
+            <OwnerJobRow
+              key={job.id}
+              job={job}
+              detail={<JobDetailBody job={job} />}
+            />
           ))}
         </ul>
       </CardContent>

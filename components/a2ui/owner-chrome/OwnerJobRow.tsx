@@ -15,8 +15,18 @@
  * Submitted rows expose the owner's review affordance ("Review #64", §5.3) —
  * a navigation-only marker; the page is read-only (changes via agent).
  *
+ * When a `detail` node is supplied (D9 / AC-UI-6), the row becomes a native
+ * `<details>` disclosure: the row IS the `<summary>` and the read-only
+ * work-order detail (`JobDetailBody`) drops down below it. Disclosure is not a
+ * mutation, so this stays inside the read-only contract — no launcher, no
+ * service call — and needs zero client JS.
+ *
  * Server component.
  */
+import type { ReactNode } from "react";
+
+import { ChevronDownIcon } from "lucide-react";
+
 import { JobMetaLines } from "@/components/a2ui/JobMetaLines";
 import {
   CONTRACTOR_STATUS_META,
@@ -27,16 +37,18 @@ import { formatWorkOrderNumber } from "@/lib/format";
 
 import type { OwnerJob } from "./fixtures";
 
-export function OwnerJobRow({ job }: { job: OwnerJob }) {
+export function OwnerJobRow({
+  job,
+  detail,
+}: {
+  job: OwnerJob;
+  detail?: ReactNode;
+}) {
   const meta = CONTRACTOR_STATUS_META[job.status];
   const ref = formatWorkOrderNumber(job.workOrderId);
 
-  return (
-    <li
-      data-owner-job={job.id}
-      data-status={job.status}
-      className="flex flex-col gap-2 border-b border-divider py-3 first:pt-0 last:border-b-0 last:pb-0"
-    >
+  const summary = (
+    <>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] text-muted-foreground">
@@ -46,10 +58,7 @@ export function OwnerJobRow({ job }: { job: OwnerJob }) {
             {job.title}
           </p>
         </div>
-        <Badge
-          variant={meta.badgeVariant}
-          className={JOB_STATUS_BADGE_CLASS}
-        >
+        <Badge variant={meta.badgeVariant} className={JOB_STATUS_BADGE_CLASS}>
           {meta.label}
         </Badge>
       </div>
@@ -67,6 +76,39 @@ export function OwnerJobRow({ job }: { job: OwnerJob }) {
           Review {ref} →
         </span>
       ) : null}
+    </>
+  );
+
+  const rowClass =
+    "border-b border-divider py-3 first:pt-0 last:border-b-0 last:pb-0";
+
+  if (!detail) {
+    return (
+      <li
+        data-owner-job={job.id}
+        data-status={job.status}
+        className={`flex flex-col gap-2 ${rowClass}`}
+      >
+        {summary}
+      </li>
+    );
+  }
+
+  return (
+    <li data-owner-job={job.id} data-status={job.status} className={rowClass}>
+      <details className="group/detail">
+        <summary className="flex cursor-pointer list-none flex-col gap-2 [&::-webkit-details-marker]:hidden">
+          {summary}
+          <span className="mt-0.5 flex items-center gap-1 font-heading text-xs font-semibold text-muted-foreground">
+            <ChevronDownIcon
+              aria-hidden
+              className="size-3.5 transition-transform group-open/detail:rotate-180"
+            />
+            Details
+          </span>
+        </summary>
+        <div className="mt-3 border-t border-divider pt-3">{detail}</div>
+      </details>
     </li>
   );
 }
