@@ -101,6 +101,7 @@ async function loadModules() {
     activity,
     enrichment,
     calendarSync,
+    editWindow,
   ] = await Promise.all([
     import("@/lib/db"),
     import("@/lib/db/schema"),
@@ -112,6 +113,7 @@ async function loadModules() {
     import("@/lib/services/activityService"),
     import("@/lib/ingest/emailEnrichment"),
     import("@/lib/ingest/calendarSync"),
+    import("@/lib/a2ui/edit-window"),
   ]);
   return {
     db: dbMod.db,
@@ -124,6 +126,7 @@ async function loadModules() {
     activity,
     enrichment,
     calendarSync,
+    editWindow,
   };
 }
 
@@ -1006,6 +1009,35 @@ describeDb("Surface-feature service invariants (seeded dev DB)", () => {
           name: "WorkOrderServiceError",
           code: "INVALID_TRANSITION",
         });
+
+        // AC-UI-7 — the contractor affordance's derived state is DRIVEN BY the
+        // same predicate as the server refusal above, so the UI can only ever be
+        // enabled when the reopen would actually succeed (never present-but-failing).
+        const { reviseAffordance } = M.editWindow;
+        expect(
+          reviseAffordance({ status: "submitted_for_review", scheduledAt: future }, now),
+          "inside the window → affordance present + enabled, no reason",
+        ).toEqual({ visible: true, editable: true, closedReason: null });
+        expect(
+          reviseAffordance({ status: "submitted_for_review", scheduledAt: past }, now),
+          "past due → present but disabled with the past-due reason",
+        ).toEqual({
+          visible: true,
+          editable: false,
+          closedReason: "Editing closed — past the due time",
+        });
+        expect(
+          reviseAffordance({ status: "approved", scheduledAt: future }, now),
+          "approved → present but disabled with the approved reason",
+        ).toEqual({
+          visible: true,
+          editable: false,
+          closedReason: "Approved — no longer editable",
+        });
+        expect(
+          reviseAffordance({ status: "in_progress", scheduledAt: future }, now).visible,
+          "a job still being worked shows no revise affordance (its live checklist is the edit path)",
+        ).toBe(false);
       },
     );
   });

@@ -12,6 +12,7 @@
  * bundle never pulls in the service that defines it.)
  */
 import type { ActivityDay } from "@/lib/services/activityService";
+import type { ReviseAffordance } from "@/lib/a2ui/edit-window";
 
 /** Guest concierge session (guest spec §3: whole-stay tokenized link). */
 export interface GuestSession {
@@ -38,6 +39,15 @@ export interface WorkOrderNav {
   ref: string;
   /** Short descriptor for the dropdown, e.g. `Turnover · Unit 2B`. */
   title: string;
+  /**
+   * D10 / AC-UI-7 — the server-computed edit-window state for this work order,
+   * driving the contractor "Revise submission" affordance in the drill-down
+   * chrome. Present only for a work order at/after the review point; omitted
+   * while a job is still being worked (its live checklist is the edit path).
+   * Plain data (no db types) — the real token→session resolver populates it the
+   * same way at M1, computed from the frozen `isWorkOrderEditable` predicate.
+   */
+  editWindow?: ReviseAffordance;
 }
 
 /** Contractor job session (contractor spec §3: contact-scoped job link). */

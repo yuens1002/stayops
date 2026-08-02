@@ -14,6 +14,7 @@ import { useState } from "react";
 
 import { AgentStream } from "./AgentStream";
 import { JobBreadcrumb } from "./contractor/JobBreadcrumb";
+import { ContractorReviseBar } from "./contractor/ReviseSubmission";
 import { ContractorLanding } from "./landing/ContractorLanding";
 import { GuestLanding } from "./landing/GuestLanding";
 import { useSession } from "./session/SessionContext";
@@ -32,6 +33,9 @@ export function PublicSurface() {
         <AgentStream
           header={<JobBreadcrumb onHome={() => setView("landing")} />}
           showComposer={false}
+          // The dropped-composer action slot holds the window-aware "Revise
+          // submission" affordance for the active work order (D10 / AC-UI-7).
+          footer={<ContractorReviseBar />}
         />
       );
     }

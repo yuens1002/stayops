@@ -19,6 +19,7 @@ import {
 import type { ServerEnvelope } from "@/lib/a2ui/protocol";
 import { surfaceEnvelopeSchema } from "@/lib/a2ui/protocol";
 import type { ContractorSession, WorkOrderNav } from "@/lib/a2ui/session";
+import { reviseAffordance } from "@/lib/a2ui/edit-window";
 import { formatWorkOrderNumber } from "@/lib/format";
 
 import contractorWoCard from "@/lib/a2ui/fixtures/contractor-wo-card.json";
@@ -103,7 +104,7 @@ function stream481(): ServerEnvelope[] {
       messageId: "msg-wo-481-open",
       role: "assistant",
       content:
-        "Unit 2B turnover from Jul 21 — submitted and waiting on the owner's review. Here's what you turned in:",
+        "Unit 2B turnover — submitted and waiting on the owner's review. It's still ahead of the due time, so you can pull it back and revise it if you need to. Here's what you turned in:",
     },
     woCardSurface(2, "sfc-wo-481"),
     surfaceEnvelopeSchema.parse(contractorChecklistSubmitted),
@@ -137,6 +138,25 @@ export default async function ContractorJobPage({
 }) {
   const { token } = await params;
 
+  // D10 / AC-UI-7 — attach the server-computed edit window to the submitted work
+  // order (WO #481), driven by the frozen `isWorkOrderEditable` via
+  // `reviseAffordance`. Its due time is set a few days out so this stubbed
+  // surface stays inside the window (the enabled affordance) whenever it renders;
+  // the DB status vocabulary (`submitted_for_review`) is what the predicate reads.
+  const now = new Date();
+  const wo481DueAt = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
+  const workOrders: WorkOrderNav[] = WORK_ORDERS.map((wo) =>
+    wo.id === "wo-481"
+      ? {
+          ...wo,
+          editWindow: reviseAffordance(
+            { status: "submitted_for_review", scheduledAt: wo481DueAt },
+            now,
+          ),
+        }
+      : wo,
+  );
+
   // Token → session resolves server-side at M1; stubbed from fixtures here.
   const session: ContractorSession = {
     kind: "contractor",
@@ -148,7 +168,7 @@ export default async function ContractorJobPage({
       "This is your work hub — Messages reaches the owner, Calendar shows what's ahead, Jobs is where you submit work.",
     recentActivityLabel: CONTRACTOR_ACTIVITY_LABEL,
     activityDays: CONTRACTOR_ACTIVITY_DAYS,
-    workOrders: WORK_ORDERS,
+    workOrders,
   };
 
   return (

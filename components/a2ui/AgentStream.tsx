@@ -130,14 +130,18 @@ function StreamEnvelope({ envelope }: { envelope: ServerEnvelope }) {
  * The chat/drill-down body. `header` overrides the default tokenized-link pill
  * (the contractor work-order drill-down passes a `<JobBreadcrumb />` here, D9);
  * `showComposer` gates the composer so it appears on the landing only, never on
- * a drill-down (D9 / AC-UI-9). Both default to the guest-stream behaviour, so
- * the guest concierge view is unchanged.
+ * a drill-down (D9 / AC-UI-9). `footer` fills the bottom action slot the dropped
+ * composer leaves on a drill-down (the contractor "Revise submission" affordance,
+ * D10 / AC-UI-7). All default to the guest-stream behaviour, so the guest
+ * concierge view is unchanged.
  */
 export function AgentStream({
   header,
+  footer,
   showComposer = true,
 }: {
   header?: ReactNode;
+  footer?: ReactNode;
   showComposer?: boolean;
 } = {}) {
   const session = useSession();
@@ -155,6 +159,7 @@ export function AgentStream({
         ))}
       </div>
       {showComposer ? <Composer /> : null}
+      {footer}
     </div>
   );
 }
