@@ -14,7 +14,7 @@ The **feature lens** over our iteration-shaped plans. Each `docs/features/<name>
 | B | `track-b` | (merged to main) | verified |
 | F | `track-f` | (merged to main) | verified |
 | 2A | `design-pass` | `feat/design-pass` | verified — **not yet merged** |
-| 2B | `surface-features` | (not started) | planned |
+| 2B | `surface-features` | (merged pending) | verified |
 | 3 | `messaging` | (not started) | planned |
 
 Status vocabulary: **verified** (ACs pass) · **partial** (some ACs pass; rest deferred) · **planned** (plan + ACs written, not built).
@@ -64,10 +64,10 @@ Status vocabulary: **verified** (ACs pass) · **partial** (some ACs pass; rest d
 |---------|---------------------------|---------|--------|
 | Owner chrome (FAB, agent sheet, nav) | F (D6) → 2A (D2: docked-mobile / top-desktop nav, 1280px cap) | track-f, design-pass | verified |
 | Properties page | F (D6) → 2A (D3: enrichment + labeled status) | track-f, design-pass | verified (**db-backed reads → M1**; renders from fixture) |
-| Calendar surface | F (D6 timeline) → 2A (D4: borderless, rates, names) → 2B (D8: month switch + tap-to-reveal) | track-f, design-pass, surface-features | 2 verified, interaction **planned** |
-| Jobs surface | F (D6) → 2A (D5: row parity) → 2B (D9: read-only job details) | track-f, design-pass, surface-features | 2 verified, details **planned** |
-| Owner landing dashboard (triage-first) | 2B (D1–D7: NEEDS YOU / TODAY / THIS MONTH / RECENT ACTIVITY) | surface-features | **planned** |
-| Edit submitted work order (in due window) | 2B (D10) | surface-features | **planned** |
+| Calendar surface | F (D6 timeline) → 2A (D4: borderless, rates, names) → 2B (D8: month switch + tap-to-reveal) | track-f, design-pass, surface-features | verified |
+| Jobs surface | F (D6) → 2A (D5: row parity) → 2B (D9: read-only job details) | track-f, design-pass, surface-features | verified |
+| Owner landing dashboard (triage-first) | 2B (D1–D7: NEEDS YOU / TODAY / THIS MONTH / RECENT ACTIVITY) | surface-features | verified (real seeded data; tiles are agent launchers) |
+| Edit submitted work order (in due window) | 2B (D10) | surface-features | verified (server rule + window-aware affordance; live reopen → M1) |
 
 ## Public surfaces (token-gated)
 
