@@ -42,6 +42,8 @@ Per-surface design specs, extracted from the local design-session mocks, are the
 
 The mock HTML files under `docs/SPA chat interface design/` are **local-only working references, deliberately not committed** — anything an implementer needs from them must live in the specs.
 
+**Iterations vs. features.** Each `docs/features/<name>/` dir is an **iteration** (a branch + one plan.md/acs.md + one Gate-1 check), often cutting across several features at once. For the other axis — a durable feature and every iteration that built or revised it, with its ACs — see **[`docs/FEATURES.md`](FEATURES.md)** (the feature index).
+
 ## Roles
 
 - **Owner** (the user) — full access via a Clerk-authenticated chat surface: properties/units, the synced calendar, jobs (work-order review/approval), Messages, reporting. Bookings are **read-only mirrors of the platforms** (changes happen on Airbnb/Furnished Finder and sync in) plus manual booking/lease/block creation for direct arrangements and calendar holds.

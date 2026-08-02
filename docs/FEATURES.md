@@ -1,0 +1,86 @@
+# Feature Index
+
+The **feature lens** over our iteration-shaped plans. Each `docs/features/<name>/` dir is an **iteration** (a unit of work — a branch, one plan.md + acs.md, one Gate-1 coverage check), not a durable feature. This index is the other axis: each durable **feature** and every iteration (“session”) that built or revised it, with its ACs.
+
+> **Read this to answer:** “What is feature X, which iterations carried it out, and where are its ACs?”
+> **Maintenance:** hand-maintained. Every iteration updates the rows it touches when its ACs verify. The iteration plan/ACs stay the source of truth for *what* was built; this is the map.
+
+## Iterations (“sessions”)
+
+| Key | Iteration dir | Branch | Status |
+|-----|---------------|--------|--------|
+| T1 | `t1-contracts` | (merged) | verified |
+| T1a | `t1a-contract-amendment` | (merged) | verified |
+| B | `track-b` | (merged to main) | verified |
+| F | `track-f` | (merged to main) | verified |
+| 2A | `design-pass` | `feat/design-pass` | verified — **not yet merged** |
+| 2B | `surface-features` | (not started) | planned |
+| 3 | `messaging` | (not started) | planned |
+
+Status vocabulary: **verified** (ACs pass) · **partial** (some ACs pass; rest deferred) · **planned** (plan + ACs written, not built).
+
+## Contracts & data model
+
+| Feature | Iterations (deliverables) | AC docs | Status |
+|---------|---------------------------|---------|--------|
+| Domain schema (Drizzle/Neon) | T1 (full schema) → T1a (ingestion rework, commerce dropped) → 2A (space-detail: units/properties += description/features/amenities/bed/bath) | t1-contracts, t1a-contract-amendment, design-pass | verified; frozen, amended twice — 20 tables |
+| A2UI protocol + catalog | T1 (protocol + 16 components) → T1a (−4 components) → 2A (reservationDetailCardProps +5 fields) | t1-contracts, t1a-contract-amendment, design-pass | verified; frozen at **12 components** |
+| Fixtures | T1 → T1a → F (renderer harness) → 2A (confirm-state + space fields) | t1-contracts, track-f, design-pass | verified; 17 fixtures |
+
+## Backend (services, ingestion, agent) — Track B
+
+| Feature | Iterations (deliverables) | AC docs | Status |
+|---------|---------------------------|---------|--------|
+| Domain services (property, booking, work-order, contact, routine, maintenance, expense, message) | B (D1–D4) | track-b | verified |
+| Signed tokens (guest sessions, contact tokens) | B (D5) | track-b | verified |
+| Two-way calendar sync (import + turnover side-effects) | B (D6) | track-b | verified |
+| iCal export feed | B (D7) | track-b | verified |
+| Airbnb email enrichment | B (D7) | track-b | verified (committed fixtures; **live Gmail → M1**) |
+| Agent pipe + per-surface toolsets + audit | B (D8) | track-b | verified |
+| Transport endpoints (SSE, ClientAction, uploads) | B (D9) | track-b | verified (**dev-server HTTP round trip → M1**) |
+| Eval harness (golden owner suite, confirm-gating) | B (D12) | track-b | verified (dry-run; **live-model run → M1**) |
+
+## Design system & rendering
+
+| Feature | Iterations (deliverables) | AC docs | Status |
+|---------|---------------------------|---------|--------|
+| Theme / design tokens (green accent, §8 palette) | F (D1) → 2A (D1: typography rule, mono numerals retired) | track-f, design-pass | verified |
+| Typography rule (sans/serif/mono roles) | 2A (D1) | design-pass | verified |
+| A2UI renderer + `/dev/fixtures` harness | F (D2) | track-f | verified |
+| Formatters (`lib/format.ts`) | F (D5 consolidation) → 2A (cleanup + `formatBedBath`, shared `ChipSection`) | track-f, design-pass | verified |
+
+## Catalog components
+
+| Feature | Iterations (deliverables) | AC docs | Status |
+|---------|---------------------------|---------|--------|
+| Guest components (BookingSummary, HouseRules, GuestSession, WorkOrderRequestConfirmation) | F (D3) | track-f | verified |
+| Reservation card (guest) | F (D3) → 2A (D6 tabs + space-detail amendment: description/features/amenities) | track-f, design-pass | verified |
+| Contractor components (WorkOrderCard, JobDetails, WorkOrderChecklist) | F (D4) → 2A (D5 card parity, D7 checklist instructions/dropdown/wording) | track-f, design-pass | verified |
+| Owner/shared components (ToolReceipt, ConfirmCard, BookingCalendar, BookingsIndexList) | F (D5) | track-f | verified |
+
+## Owner surface
+
+| Feature | Iterations (deliverables) | AC docs | Status |
+|---------|---------------------------|---------|--------|
+| Owner chrome (FAB, agent sheet, nav) | F (D6) → 2A (D2: docked-mobile / top-desktop nav, 1280px cap) | track-f, design-pass | verified |
+| Properties page | F (D6) → 2A (D3: enrichment + labeled status) | track-f, design-pass | verified (**db-backed reads → M1**; renders from fixture) |
+| Calendar surface | F (D6 timeline) → 2A (D4: borderless, rates, names) → 2B (D8: month switch + tap-to-reveal) | track-f, design-pass, surface-features | 2 verified, interaction **planned** |
+| Jobs surface | F (D6) → 2A (D5: row parity) → 2B (D9: read-only job details) | track-f, design-pass, surface-features | 2 verified, details **planned** |
+| Owner landing dashboard (triage-first) | 2B (D1–D7: NEEDS YOU / TODAY / THIS MONTH / RECENT ACTIVITY) | surface-features | **planned** |
+| Edit submitted work order (in due window) | 2B (D10) | surface-features | **planned** |
+
+## Public surfaces (token-gated)
+
+| Feature | Iterations (deliverables) | AC docs | Status |
+|---------|---------------------------|---------|--------|
+| `(public)`/`(app)` shells + AgentSurface stub transport | F (D7) → 2A (D8: landing as default view) | track-f, design-pass | verified (**real SSE swap → M1**) |
+| Guest landing page | 2A (D8) | design-pass | verified |
+| Contractor landing page + breadcrumb nav | 2A (D8–D9) | design-pass | verified |
+
+## Domain features
+
+| Feature | Iterations (deliverables) | AC docs | Status |
+|---------|---------------------------|---------|--------|
+| Contractor checklist (submit gate, photo evidence) | F (D4) → 2A (D7 instructions) [gate enforced in B/D3] | track-f, design-pass, track-b | verified |
+| Guest concierge (24h access gate) | F (D3) [gate in B/D8] | track-f, track-b | verified |
+| Messaging | B (`messageService` — append/read only) → 3 (schema amendment: edit/soft-delete/read-state + cache-keyed AI summary with citations) | track-b, messaging | append-only shipped; full behavior **planned** |
