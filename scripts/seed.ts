@@ -32,9 +32,12 @@ import {
   conversations,
   expenses,
   maintenanceSchedules,
+  messageReadState,
+  messages,
   properties,
   routineSeries,
   routineVisits,
+  threadSummaries,
   toolInvocations,
   units,
   workflowTemplates,
@@ -123,7 +126,26 @@ const ID = {
   // non-zero expense OUT to render (getMonthMoney, dashboardService.ts).
   bookingThisMonthPayout: seedUuid(231),
   expenseThisMonth: seedUuid(104),
+  // Iteration 3 / D3 — a demo owner<->guest kind=direct thread so the Messages
+  // surface + summary card render against real data: 5 messages alternating
+  // author (guest + owner), one edited, one tombstoned, plus the owner's read
+  // watermark (leaving the guest's final message unread).
+  conversationGuestThread: seedUuid(241),
+  msgGuestOpen: seedUuid(242),
+  msgOwnerReply: seedUuid(243),
+  msgGuestEdited: seedUuid(244),
+  msgOwnerTombstoned: seedUuid(245),
+  msgGuestUnread: seedUuid(246),
+  readStateOwnerGuestThread: seedUuid(247),
+  // Iteration 3 / D5 — a cached thread summary covering the newest message, so
+  // the owner thread view's summary card renders as a cache HIT (zero model
+  // calls) against deterministic demo data. `coversThrough` = msgGuestUnread.
+  summaryGuestThread: seedUuid(248),
 } as const;
+
+/** The owner participant ref the demo thread + read watermark are keyed by
+ * (same ref the seeded owner agent conversation uses). */
+const SEED_OWNER_REF = "seed-owner";
 
 // ---------------------------------------------------------------------------
 // Date helpers — bookings/work orders are anchored to "now" so the demo state
@@ -1011,6 +1033,141 @@ async function main() {
       set: conflictUpdateAllExcept(expenses, ["id"]),
     });
 
+  // --- Iteration 3 / D3 — demo owner<->guest direct thread -----------------
+  // A `kind=direct` thread keyed by the mid-stay booking (Priya Raman), so the
+  // owner's Messages inbox + thread view + summary card have real data. The
+  // guest authors as the booking id (sender_ref), matching how a tokenized
+  // guest reply is attributed; the owner authors as SEED_OWNER_REF.
+  await db
+    .insert(conversations)
+    .values([
+      {
+        id: ID.conversationGuestThread,
+        subjectType: "guest" as const,
+        subjectRef: ID.bookingMidStay,
+        kind: "direct" as const,
+      },
+    ])
+    .onConflictDoUpdate({
+      target: conversations.id,
+      set: conflictUpdateAllExcept(conversations, ["id", "createdAt"]),
+    });
+
+  // 5 messages alternating author, same UTC day so the thread day-groups into
+  // one section (D5). One is edited (edited_at set, original created_at kept),
+  // one is a tombstone (deleted_at set — the row and its position survive).
+  await db
+    .insert(messages)
+    .values([
+      {
+        id: ID.msgGuestOpen,
+        conversationId: ID.conversationGuestThread,
+        role: "user" as const,
+        senderRef: ID.bookingMidStay,
+        content:
+          "Hi! The AC in the main cabin isn't cooling this afternoon — could someone take a look?",
+        createdAt: daysFromNow(-1, 9),
+      },
+      {
+        id: ID.msgOwnerReply,
+        conversationId: ID.conversationGuestThread,
+        role: "owner" as const,
+        senderRef: SEED_OWNER_REF,
+        content:
+          "So sorry about that, Priya — I've asked Dale to swing by this afternoon to check the unit.",
+        createdAt: daysFromNow(-1, 10),
+      },
+      {
+        // Edited after sending: edited_at is stamped, created_at preserved, so
+        // this message can never present as pristine (AC-FN-2).
+        id: ID.msgGuestEdited,
+        conversationId: ID.conversationGuestThread,
+        role: "user" as const,
+        senderRef: ID.bookingMidStay,
+        content:
+          "Thank you! Also — would a 1pm late checkout on the 3rd be possible? (edited to add the time)",
+        createdAt: daysFromNow(-1, 11),
+        editedAt: daysFromNow(-1, 12),
+      },
+      {
+        // Soft-deleted: deleted_at is set but the row + position remain, so the
+        // thread history stays continuous with a tombstone in place (AC-FN-3).
+        id: ID.msgOwnerTombstoned,
+        conversationId: ID.conversationGuestThread,
+        role: "owner" as const,
+        senderRef: SEED_OWNER_REF,
+        content: "Let me check the calendar and confirm the late checkout.",
+        createdAt: daysFromNow(-1, 13),
+        deletedAt: daysFromNow(-1, 15),
+      },
+      {
+        // Newer than the owner's watermark below → the one unread message.
+        id: ID.msgGuestUnread,
+        conversationId: ID.conversationGuestThread,
+        role: "user" as const,
+        senderRef: ID.bookingMidStay,
+        content: "No rush — enjoy your evening!",
+        createdAt: daysFromNow(-1, 14),
+      },
+    ])
+    .onConflictDoUpdate({
+      target: messages.id,
+      set: conflictUpdateAllExcept(messages, ["id", "createdAt"]),
+    });
+
+  // Owner read watermark: read up to the (now tombstoned) owner reply, leaving
+  // the guest's final message unread → the inbox shows one unread for this
+  // thread (listOwnerThreads.unreadCount === 1).
+  await db
+    .insert(messageReadState)
+    .values([
+      {
+        id: ID.readStateOwnerGuestThread,
+        conversationId: ID.conversationGuestThread,
+        participantRef: SEED_OWNER_REF,
+        lastReadMessageId: ID.msgOwnerTombstoned,
+        lastReadAt: daysFromNow(-1, 13),
+      },
+    ])
+    .onConflictDoUpdate({
+      target: messageReadState.id,
+      set: conflictUpdateAllExcept(messageReadState, ["id"]),
+    });
+
+  // Cached thread summary (D4 shape) covering the newest message (msgGuestUnread)
+  // → the thread view's summary card is a cache HIT: zero model calls, and each
+  // claim cites a live seeded message the citations tap through to. The
+  // tombstoned reply is deliberately uncited (removed messages are not part of
+  // the record to summarize).
+  await db
+    .insert(threadSummaries)
+    .values([
+      {
+        id: ID.summaryGuestThread,
+        conversationId: ID.conversationGuestThread,
+        claims: [
+          {
+            text: "Priya reported the main cabin AC isn't cooling this afternoon.",
+            citations: [ID.msgGuestOpen],
+          },
+          {
+            text: "You told her Dale is stopping by this afternoon to check the unit.",
+            citations: [ID.msgOwnerReply],
+          },
+          {
+            text: "She also asked whether a 1pm late checkout on the 3rd is possible.",
+            citations: [ID.msgGuestEdited],
+          },
+        ],
+        coversThrough: ID.msgGuestUnread,
+        generatedAt: daysFromNow(-1, 14),
+      },
+    ])
+    .onConflictDoUpdate({
+      target: threadSummaries.conversationId,
+      set: conflictUpdateAllExcept(threadSummaries, ["id"]),
+    });
+
   console.log("Seed complete:");
   console.log("  properties: 2, units: 3, contacts: 2");
   console.log("  workflow template: 1 (Standard Turnover Clean, 5 steps)");
@@ -1026,6 +1183,10 @@ async function main() {
   console.log(
     "  calendar feeds: 1, expenses: 4 (incl. this-month anchor)," +
       " comm_sync_state: airbnb_email cursor",
+  );
+  console.log(
+    "  messages: 1 owner<->guest direct thread (5 msgs: 1 edited, 1 tombstoned)" +
+      " + owner read watermark (1 unread) + cached thread summary (3 claims)",
   );
 }
 
