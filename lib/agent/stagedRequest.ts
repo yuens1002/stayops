@@ -24,13 +24,26 @@ import type {
 } from "@/lib/services/triageService";
 
 /**
+ * Structured intents a THREAD summary card stages (Iteration 3 / D6). The owner
+ * spec's reply path is "both": type directly into the thread, OR stage an
+ * agent-drafted action from the summary. These are the staged actions — pure
+ * data, never executed here; the agent sheet renders the ask and the owner
+ * sends it. Kept a distinct union from `TriageAgentRequest` (a summary action is
+ * not a NEEDS-YOU triage item), and deliberately OUTSIDE `STAGED_PROMPT` — its
+ * prompts are authored inline by `threadStagedActions`, not the triage mapper.
+ */
+export type ThreadAgentRequest =
+  | { kind: "draft_thread_reply"; conversationId: string }
+  | { kind: "open_work_order_from_thread"; conversationId: string };
+
+/**
  * The descriptor a tile stages. Every field is serialisable data — the launch
  * function's parameter type is this, so the compiler rejects any tile that
  * tries to hand the launcher a mutation callback instead of an ask.
  */
 export interface StagedAgentRequest {
   /** The structured owner-agent intent (never executed — staged only). */
-  request: TriageAgentRequest;
+  request: TriageAgentRequest | ThreadAgentRequest;
   /** The domain entity the ask is about, for the sheet's context banner. */
   entityRef: TriageEntityRef;
   /** Natural-language ask pre-loaded into the composer for the owner to send. */
@@ -74,4 +87,60 @@ export function stageTriageItem(item: TriageItem): StagedAgentRequest {
     label: item.actionLabel,
     contextTitle: item.title,
   };
+}
+
+/** The context a thread summary card needs to stage its actions. */
+export interface ThreadSummaryContext {
+  /** The open conversation the staged action acts within. */
+  conversationId: string;
+  /** The counterparty's display name, for the prompt and the context banner. */
+  counterpartyName: string;
+}
+
+/**
+ * The summary-card action set, data-driven so a new staged action is one entry
+ * here (label + intent + prompt) rather than another hand-wired button. Each
+ * builds a concrete `ThreadAgentRequest` variant (no widened `kind`, so the
+ * discriminated union stays exact).
+ */
+const THREAD_STAGED_ACTIONS: readonly {
+  request: (conversationId: string) => ThreadAgentRequest;
+  label: string;
+  prompt: (ctx: ThreadSummaryContext) => string;
+}[] = [
+  {
+    request: (conversationId) => ({ kind: "draft_thread_reply", conversationId }),
+    label: "Draft a reply",
+    prompt: (ctx) =>
+      `Draft a reply to ${ctx.counterpartyName} for this conversation.`,
+  },
+  {
+    request: (conversationId) => ({
+      kind: "open_work_order_from_thread",
+      conversationId,
+    }),
+    label: "Create a work order",
+    prompt: (ctx) =>
+      `Open a work order for the issue ${ctx.counterpartyName} raised in this conversation.`,
+  },
+];
+
+/**
+ * Map a thread's context to the staged actions its summary card offers. Pure —
+ * the single place a summary becomes an agent ask, so the card stays a dumb
+ * launcher and this mapping is unit-testable on its own (mirrors
+ * `stageTriageItem`). Every descriptor is plain data with no callback, so the
+ * load-bearing launcher invariant holds: a summary action can only stage an
+ * *ask*, never mutate.
+ */
+export function threadStagedActions(
+  ctx: ThreadSummaryContext,
+): StagedAgentRequest[] {
+  return THREAD_STAGED_ACTIONS.map((action) => ({
+    request: action.request(ctx.conversationId),
+    entityRef: { type: "message", id: ctx.conversationId },
+    prompt: action.prompt(ctx),
+    label: action.label,
+    contextTitle: ctx.counterpartyName,
+  }));
 }

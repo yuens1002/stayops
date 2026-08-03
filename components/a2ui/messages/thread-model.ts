@@ -44,6 +44,30 @@ export interface ThreadHistoryPayload {
   readState: SerializedReadState[];
 }
 
+/** A thread participant as the view labels them (structurally the ThreadView
+ * `ThreadParticipant`, kept here so server code can build it without importing a
+ * client module). */
+export interface SerializedParticipant {
+  ref: string;
+  name: string;
+  roleLabel: string;
+}
+
+/**
+ * Everything the guest/contractor single-thread view (D9) needs to render one
+ * conversation, computed server-side and handed across the RSC boundary as plain
+ * JSON. Mirrors what the owner Messages page assembles inline, minus the summary
+ * (the summary is an owner-only triage tool — never on the guest/contractor side).
+ * `conversationId` is null until the party's first message creates the thread.
+ */
+export interface PublicThreadData {
+  conversationId: string | null;
+  messages: SerializedMessage[];
+  readState: SerializedReadState[];
+  viewer: SerializedParticipant;
+  counterparty: SerializedParticipant;
+}
+
 /**
  * A tombstoned message already has its `content` suppressed to null by
  * `getThreadHistory`; a live body is a plain string in the common case, else

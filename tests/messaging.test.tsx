@@ -26,13 +26,35 @@
 import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+// The staged-action launch path must never reach a mutating service. Mock the
+// message mutators as spies so a regression that wires one into a summary action
+// fails loudly (the card imports none today — this pins that). Mocking also
+// keeps the real module's `db` out of jsdom.
+vi.mock("@/lib/services/messageService", () => ({
+  sendDirectMessage: vi.fn(),
+  editMessage: vi.fn(),
+  deleteMessage: vi.fn(),
+}));
+
 import { MessageBubble } from "@/components/a2ui/messages/MessageBubble";
+import { PublicThread } from "@/components/a2ui/messages/PublicThread";
 import {
   ThreadSummaryCard,
   type SummaryClaimView,
 } from "@/components/a2ui/messages/ThreadSummaryCard";
 import { ThreadView } from "@/components/a2ui/messages/ThreadView";
-import type { SerializedMessage } from "@/components/a2ui/messages/thread-model";
+import type {
+  PublicThreadData,
+  SerializedMessage,
+} from "@/components/a2ui/messages/thread-model";
+import { SessionProvider } from "@/components/a2ui/session/SessionContext";
+import type { GuestSession } from "@/lib/a2ui/session";
+import {
+  AgentLauncherProvider,
+  useAgentLauncher,
+} from "@/components/a2ui/owner-chrome/agent-launcher";
+import { threadStagedActions } from "@/lib/agent/stagedRequest";
+import * as messageService from "@/lib/services/messageService";
 
 // jsdom does not implement scrollIntoView; the summary card calls it on a
 // claim's cited message. Stub it so a tap-through is observable, not a crash.
@@ -271,6 +293,40 @@ describe("ThreadSummaryCard render coverage (AC-UI-1/2, AC-FN-8 mirrored)", () =
     scrollSpy.mockRestore();
   });
 
+  it("highlights the cited source message on tap, then clears the highlight", () => {
+    vi.useFakeTimers();
+    try {
+      const { getByText } = render(
+        <>
+          <li id="msg-r1" data-message-id="r1">
+            source message
+          </li>
+          <ThreadSummaryCard claims={claims} />
+        </>,
+      );
+      const target = document.getElementById("msg-r1")!;
+      expect(
+        target.hasAttribute("data-highlighted"),
+        "the source message is not highlighted before the tap",
+      ).toBe(false);
+
+      fireEvent.click(getByText("Priya reported the AC isn't cooling."));
+      expect(
+        target.getAttribute("data-highlighted"),
+        "tapping a claim highlights its cited source so the eye lands on it",
+      ).toBe("true");
+
+      // The highlight is transient — it clears itself so the thread doesn't stay lit.
+      vi.advanceTimersByTime(2000);
+      expect(
+        target.hasAttribute("data-highlighted"),
+        "the highlight clears after its brief window",
+      ).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("degrades a claim whose cited source was removed to a 'removed' note, not a dangling jump", () => {
     const { getByText } = render(<ThreadSummaryCard claims={claims} />);
     const removedClaim = getByText("You promised to check the late checkout.");
@@ -302,5 +358,207 @@ describe("ThreadSummaryCard render coverage (AC-UI-1/2, AC-FN-8 mirrored)", () =
       queryByText("Priya reported the AC isn't cooling."),
       "collapsed claims are hidden",
     ).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ThreadSummaryCard — staged action affordances (AC-UI-2 / AC-FN-1 mirrored)
+// ---------------------------------------------------------------------------
+
+/** Surfaces the launcher state into the DOM so the test can read what was staged. */
+function LauncherReadout() {
+  const { stagedRequest, sheetOpen } = useAgentLauncher();
+  return (
+    <div
+      data-launcher-readout
+      data-sheet-open={sheetOpen}
+      data-staged={stagedRequest ? JSON.stringify(stagedRequest) : ""}
+    />
+  );
+}
+
+describe("ThreadSummaryCard staged actions (AC-UI-2, launcher invariant)", () => {
+  const claims: SummaryClaimView[] = [
+    {
+      text: "Priya reported the AC isn't cooling.",
+      citations: [{ messageId: "r1", status: "resolved" }],
+    },
+  ];
+  const ACTION_CONTEXT = {
+    conversationId: "conv-1",
+    counterpartyName: "Priya Raman",
+  };
+
+  function renderWithLauncher() {
+    return render(
+      <AgentLauncherProvider>
+        <ThreadSummaryCard claims={claims} actionContext={ACTION_CONTEXT} />
+        <LauncherReadout />
+      </AgentLauncherProvider>,
+    );
+  }
+
+  it("renders a staged action affordance for each thread action", () => {
+    const { container, getByText } = renderWithLauncher();
+    const buttons = container.querySelectorAll("[data-staged-action]");
+    expect(
+      Array.from(buttons).map((b) => b.getAttribute("data-staged-action")),
+      "the card offers the thread's staged actions below the claims",
+    ).toEqual(["draft_thread_reply", "open_work_order_from_thread"]);
+    expect(getByText("Draft a reply"), "the reply action is labelled").toBeTruthy();
+    expect(getByText("Create a work order"), "the work-order action is labelled").toBeTruthy();
+  });
+
+  it("omits the action row when no thread context is supplied", () => {
+    const { container } = render(<ThreadSummaryCard claims={claims} />);
+    expect(
+      container.querySelector("[data-thread-summary-actions]"),
+      "with no context the card renders no action row (e.g. isolation render)",
+    ).toBeNull();
+  });
+
+  it("staging an action opens the sheet with pure data and mutates nothing", () => {
+    const { container } = renderWithLauncher();
+    const readout = container.querySelector("[data-launcher-readout]")!;
+    expect(readout.getAttribute("data-sheet-open"), "the sheet starts closed").toBe(
+      "false",
+    );
+    expect(readout.getAttribute("data-staged"), "nothing is staged before a tap").toBe(
+      "",
+    );
+
+    const reply = container.querySelector<HTMLButtonElement>(
+      '[data-staged-action="draft_thread_reply"]',
+    )!;
+    fireEvent.click(reply);
+
+    // The action STAGED an ask and opened the sheet — it did not act inline.
+    expect(readout.getAttribute("data-sheet-open"), "tapping an action opens the agent sheet").toBe(
+      "true",
+    );
+    const staged = JSON.parse(readout.getAttribute("data-staged") || "null");
+    expect(
+      staged,
+      "the staged descriptor is plain serialisable data — a round-trip that drops a field means a 'do' leaked into the 'ask'",
+    ).toEqual(JSON.parse(JSON.stringify(threadStagedActions(ACTION_CONTEXT)[0])));
+    expect(staged.request.kind, "the reply action stages a draft-reply intent").toBe(
+      "draft_thread_reply",
+    );
+
+    // ZERO mutations: no message-service mutator was invoked by the launch path.
+    for (const spy of [
+      messageService.sendDirectMessage,
+      messageService.editMessage,
+      messageService.deleteMessage,
+    ]) {
+      expect(spy, "a summary action never mutates a message inline").toHaveBeenCalledTimes(0);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// PublicThread — the guest/contractor single-thread view (D9 / AC-UI-5)
+//
+// One conversation (never a thread list), the SAME bubble + composer as the
+// owner view, and — crucially — NO summary card (an owner-only triage tool).
+// Rendered through the real component in a SessionProvider, the way the public
+// page mounts it.
+// ---------------------------------------------------------------------------
+
+describe("PublicThread guest/contractor single-thread view (AC-UI-5)", () => {
+  const GUEST_SESSION: GuestSession = {
+    kind: "guest",
+    token: "gs_testtoken",
+    conciergeUrl: "https://stayops.app/g/gs_testtoken",
+    propertyName: "Harbor House",
+    guestName: "Priya",
+  };
+
+  // The party's OWN thread, resolved server-side and handed across as plain JSON:
+  // the guest authors as the booking id, the host as its own ref.
+  const THREAD: PublicThreadData = {
+    conversationId: "conv-guest-1",
+    messages: [
+      message({ id: "g1", senderRef: "booking-1", role: "user", body: "The AC isn't cooling", createdAt: DAY_A }),
+      message({ id: "g2", senderRef: "seed-owner", role: "owner", body: "Dale is on his way", createdAt: DAY_A_LATER }),
+    ],
+    readState: [],
+    viewer: { ref: "booking-1", name: "Priya", roleLabel: "Guest" },
+    counterparty: { ref: "seed-owner", name: "Harbor House", roleLabel: "Host" },
+  };
+
+  function renderPublicThread(data: PublicThreadData = THREAD) {
+    return render(
+      <SessionProvider session={GUEST_SESSION}>
+        <PublicThread data={data} onBack={vi.fn()} />
+      </SessionProvider>,
+    );
+  }
+
+  it("renders exactly ONE conversation from the tokenized thread — not a thread list", () => {
+    const { container } = renderPublicThread();
+    const threadViews = container.querySelectorAll("[data-thread-view]");
+    expect(threadViews.length, "a single conversation renders, never a list").toBe(1);
+    // The owner-only thread rail (the actual thread list) never appears here.
+    expect(
+      container.querySelector("[data-thread-rail-item]"),
+      "the guest/contractor surface has no thread-list rail",
+    ).toBeNull();
+    // Both tokenized messages render in position via the shared bubble.
+    expect(
+      Array.from(container.querySelectorAll("[data-message-id]")).map((b) =>
+        b.getAttribute("data-message-id"),
+      ),
+      "the thread's own messages render in send order",
+    ).toEqual(["g1", "g2"]);
+  });
+
+  it("reuses the shared bubble + composer components", () => {
+    const { container } = renderPublicThread();
+    // Shared MessageBubble — its serif body + data hook.
+    expect(
+      container.querySelector('[data-message-id="g1"]'),
+      "messages render through the shared MessageBubble",
+    ).not.toBeNull();
+    // Shared OwnerThreadComposer — its labelled message input.
+    expect(
+      container.querySelector('textarea[aria-label="Message"]'),
+      "the shared composer mounts for the party to write + send",
+    ).not.toBeNull();
+  });
+
+  it("shows NO summary card — the summary is an owner-only tool", () => {
+    const { container } = renderPublicThread();
+    expect(
+      container.querySelector("[data-thread-summary]"),
+      "the guest/contractor side never renders the owner summary card",
+    ).toBeNull();
+  });
+
+  it("offers no edit/delete overflow menu, even on the viewer's own message", () => {
+    const { container } = renderPublicThread();
+    // g1 is the guest/viewer's own live message; management is off on this
+    // surface (read + send only), so no overflow menu is wired anywhere.
+    expect(
+      container.querySelector('[aria-label="Message actions"]'),
+      "the read+send public thread wires no author-only lifecycle menu",
+    ).toBeNull();
+  });
+
+  it("renders a legible empty conversation when the thread has no messages yet", () => {
+    const empty: PublicThreadData = {
+      conversationId: null,
+      messages: [],
+      readState: [],
+      viewer: { ref: "", name: "Priya", roleLabel: "Guest" },
+      counterparty: { ref: "host", name: "Harbor House", roleLabel: "Host" },
+    };
+    const { container, getByText } = renderPublicThread(empty);
+    expect(container.querySelector("[data-thread-view]"), "one conversation still renders").not.toBeNull();
+    expect(getByText("No messages in this thread yet."), "an empty thread reads legibly").toBeTruthy();
+    expect(
+      container.querySelector('textarea[aria-label="Message"]'),
+      "the composer is present so a first message can be sent",
+    ).not.toBeNull();
   });
 });

@@ -273,7 +273,15 @@ export default async function MessagesPage({
 
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <ThreadHeader {...header} />
-        {summaryClaims ? <ThreadSummaryCard claims={summaryClaims} /> : null}
+        {summaryClaims ? (
+          <ThreadSummaryCard
+            claims={summaryClaims}
+            actionContext={{
+              conversationId,
+              counterpartyName: counterparty.name,
+            }}
+          />
+        ) : null}
         <ThreadView
           key={conversationId}
           conversationId={conversationId}

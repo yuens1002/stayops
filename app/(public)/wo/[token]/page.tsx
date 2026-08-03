@@ -20,6 +20,7 @@ import type { ServerEnvelope } from "@/lib/a2ui/protocol";
 import { surfaceEnvelopeSchema } from "@/lib/a2ui/protocol";
 import type { ContractorSession, WorkOrderNav } from "@/lib/a2ui/session";
 import { reviseAffordance } from "@/lib/a2ui/edit-window";
+import { resolvePublicThread } from "@/lib/messaging/publicThread";
 import { formatWorkOrderNumber } from "@/lib/format";
 
 import contractorWoCard from "@/lib/a2ui/fixtures/contractor-wo-card.json";
@@ -34,6 +35,10 @@ import {
 export const metadata: Metadata = {
   title: "Your jobs — StayOps",
 };
+
+// Resolves the contractor's own message thread from the DB (tokenized), so this
+// page can't be prerendered against a build-time DB.
+export const dynamic = "force-dynamic";
 
 /**
  * Wrap one card from the multi-card `contractor-wo-card` fixture in its own
@@ -171,7 +176,20 @@ export default async function ContractorJobPage({
     workOrders,
   };
 
+  // The contractor's OWN single-thread history (D9) — reachable from the Messages
+  // nav chip. Tokenized isolation is enforced by the resolver; separate from the
+  // fixture work-order streams above.
+  const messageThread = await resolvePublicThread("contractor", token, {
+    viewerName: session.contractorName,
+    viewerRole: "Contractor",
+    hostName: "Your host",
+  });
+
   return (
-    <AgentSurface session={session} workOrderStreams={WORK_ORDER_STREAMS} />
+    <AgentSurface
+      session={session}
+      workOrderStreams={WORK_ORDER_STREAMS}
+      messageThread={messageThread}
+    />
   );
 }

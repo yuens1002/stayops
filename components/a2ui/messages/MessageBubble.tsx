@@ -185,6 +185,10 @@ export function MessageBubble({
       data-viewer={isViewer ? "true" : undefined}
       className={cn(
         "group/bubble flex scroll-mt-24 items-start gap-2",
+        // A summary citation (D6) toggles `data-highlighted` on this anchor after
+        // scrolling here, so the eye lands on the cited message; a token-based
+        // wash fades in and clears itself. Motion-reduce keeps the fade off.
+        "rounded-xl transition-colors duration-500 motion-reduce:transition-none data-[highlighted]:bg-accent-tint",
         isViewer && "flex-row-reverse",
       )}
     >

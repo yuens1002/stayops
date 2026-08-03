@@ -91,6 +91,8 @@ export function ThreadView({
   viewer,
   counterparty,
   composerSlot,
+  apiBasePath,
+  allowManagement = true,
 }: {
   conversationId: string;
   initialMessages: SerializedMessage[];
@@ -98,7 +100,22 @@ export function ThreadView({
   viewer: ThreadParticipant;
   counterparty: ThreadParticipant;
   composerSlot?: ReactNode;
+  /**
+   * Base path for this thread's REST endpoints (`{base}` send, `{base}/history`
+   * poll, `{base}/{messageId}` edit/delete). Defaults to the owner's
+   * conversation-keyed routes; the guest/contractor view (D9) passes a
+   * token-keyed base (`/api/messages/link/{kind}/{token}`) so the SAME view
+   * drives both surfaces without a conversation id and with tokenized isolation.
+   */
+  apiBasePath?: string;
+  /**
+   * Whether the viewer may edit/delete their OWN messages (D8). True on the
+   * owner view; the guest/contractor single-thread view (D9) passes false — its
+   * scope is read + send, so no overflow menu is wired on any bubble.
+   */
+  allowManagement?: boolean;
 }) {
+  const base = apiBasePath ?? `/api/messages/${conversationId}`;
   const [messages, setMessages] = useState(initialMessages);
   const [readState, setReadState] = useState(initialReadState);
 
@@ -107,7 +124,7 @@ export function ThreadView({
 
     async function refresh() {
       try {
-        const res = await fetch(`/api/messages/${conversationId}/history`, {
+        const res = await fetch(`${base}/history`, {
           cache: "no-store",
         });
         if (!res.ok) return;
@@ -135,7 +152,7 @@ export function ThreadView({
       document.removeEventListener("visibilitychange", onVisible);
       window.clearInterval(interval);
     };
-  }, [conversationId]);
+  }, [base]);
 
   const appendConfirmed = useCallback((message: SerializedMessage) => {
     setMessages((prev) =>
@@ -153,32 +170,26 @@ export function ThreadView({
 
   const editRecord = useCallback(
     async (messageId: string, nextBody: string): Promise<void> => {
-      const res = await fetch(
-        `/api/messages/${conversationId}/${messageId}`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ content: nextBody }),
-        },
-      );
+      const res = await fetch(`${base}/${messageId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: nextBody }),
+      });
       if (!res.ok) throw new Error(`edit failed: ${res.status}`);
       const data = (await res.json()) as { message: SerializedMessage };
       replaceRecord(data.message);
     },
-    [conversationId, replaceRecord],
+    [base, replaceRecord],
   );
 
   const deleteRecord = useCallback(
     async (messageId: string): Promise<void> => {
-      const res = await fetch(
-        `/api/messages/${conversationId}/${messageId}`,
-        { method: "DELETE" },
-      );
+      const res = await fetch(`${base}/${messageId}`, { method: "DELETE" });
       if (!res.ok) throw new Error(`delete failed: ${res.status}`);
       const data = (await res.json()) as { message: SerializedMessage };
       replaceRecord(data.message);
     },
-    [conversationId, replaceRecord],
+    [base, replaceRecord],
   );
 
   const readModel = deriveReadModel(
@@ -240,6 +251,7 @@ export function ThreadView({
                   // Edit/delete only on the viewer's OWN, live messages (D8);
                   // the server re-enforces authorship regardless.
                   const management =
+                    allowManagement &&
                     author.isViewer &&
                     message.senderRef !== null &&
                     message.deletedAt === null

@@ -52,10 +52,19 @@ function nextTempId(): string {
 export function OwnerThreadComposer({
   conversationId,
   viewer,
+  apiBasePath,
 }: {
   conversationId: string;
   viewer: ThreadParticipant;
+  /**
+   * Send endpoint for this thread. Defaults to the owner's conversation-keyed
+   * route; the guest/contractor view (D9) passes its token-keyed base
+   * (`/api/messages/link/{kind}/{token}`), which stamps the party as
+   * `sender_ref` server-side — so the SAME composer drives both surfaces.
+   */
+  apiBasePath?: string;
 }) {
+  const sendUrl = apiBasePath ?? `/api/messages/${conversationId}`;
   const { appendConfirmed } = useThreadOutbox();
   const [draft, setDraft] = useState("");
   const [outbox, setOutbox] = useState<OutboxItem[]>([]);
@@ -67,7 +76,7 @@ export function OwnerThreadComposer({
       ),
     );
     try {
-      const res = await fetch(`/api/messages/${conversationId}`, {
+      const res = await fetch(sendUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content: body }),
