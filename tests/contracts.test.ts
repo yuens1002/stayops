@@ -20,7 +20,13 @@ import {
   UnknownCatalogComponentError,
   type CatalogComponentName,
 } from "../lib/a2ui/catalog";
-import { properties, units } from "../lib/db/schema";
+import {
+  messageReadState,
+  messages,
+  properties,
+  threadSummaries,
+  units,
+} from "../lib/db/schema";
 import { surfaceEnvelopeSchema } from "../lib/a2ui/protocol";
 import { componentFromFixture, loadFixtureFiles } from "./helpers/fixtures";
 
@@ -205,6 +211,48 @@ describe("space-detail schema amendment", () => {
       getTableColumns(properties),
       "properties must define column 'description'",
     ).toHaveProperty("description");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Amendment 2026-08-03 (Iteration 3) — message lifecycle + read state + the
+// thread-summary cache. Pins the new columns and the two new tables.
+// ---------------------------------------------------------------------------
+
+describe("messaging schema amendment", () => {
+  it("messages carry sender_ref + the lifecycle columns", () => {
+    const columns = getTableColumns(messages);
+    for (const name of ["senderRef", "editedAt", "deletedAt"]) {
+      expect(
+        columns,
+        `messages must define column '${name}'`,
+      ).toHaveProperty(name);
+    }
+  });
+
+  it("message_read_state carries the per-participant watermark", () => {
+    const columns = getTableColumns(messageReadState);
+    for (const name of [
+      "conversationId",
+      "participantRef",
+      "lastReadMessageId",
+      "lastReadAt",
+    ]) {
+      expect(
+        columns,
+        `message_read_state must define column '${name}'`,
+      ).toHaveProperty(name);
+    }
+  });
+
+  it("thread_summaries carries the cache key + claims", () => {
+    const columns = getTableColumns(threadSummaries);
+    for (const name of ["conversationId", "claims", "coversThrough"]) {
+      expect(
+        columns,
+        `thread_summaries must define column '${name}'`,
+      ).toHaveProperty(name);
+    }
   });
 });
 
