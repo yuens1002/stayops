@@ -15,7 +15,7 @@ The **feature lens** over our iteration-shaped plans. Each `docs/features/<name>
 | F | `track-f` | (merged to main) | verified |
 | 2A | `design-pass` | `feat/design-pass` | verified — **not yet merged** |
 | 2B | `surface-features` | (merged pending) | verified |
-| 3 | `messaging` | (not started) | planned |
+| 3 | `messaging` | (merged pending) | verified |
 
 Status vocabulary: **verified** (ACs pass) · **partial** (some ACs pass; rest deferred) · **planned** (plan + ACs written, not built).
 
@@ -83,4 +83,4 @@ Status vocabulary: **verified** (ACs pass) · **partial** (some ACs pass; rest d
 |---------|---------------------------|---------|--------|
 | Contractor checklist (submit gate, photo evidence) | F (D4) → 2A (D7 instructions) [gate enforced in B/D3] | track-f, design-pass, track-b | verified |
 | Guest concierge (24h access gate) | F (D3) [gate in B/D8] | track-f, track-b | verified |
-| Messaging | B (`messageService` — append/read only) → 3 (schema amendment: edit/soft-delete/read-state + cache-keyed AI summary with citations) | track-b, messaging | append-only shipped; full behavior **planned** |
+| Messaging | B (`messageService` — append/read only) → 3 (schema amendment: edit/soft-delete/read-state + cache-keyed AI summary with citations) | track-b, messaging | verified — owner + guest/contractor threads, lifecycle, cache-keyed summary; live transport → M1 |
