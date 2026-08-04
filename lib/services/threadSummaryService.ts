@@ -144,16 +144,22 @@ function renderThreadForPrompt(messages: Message[]): string {
  * message is still a real message (its id resolves), so its citation is kept
  * and degrades to "message removed" at render time; a hallucinated id that
  * matches no message is dropped so a claim never carries a dangling ref.
+ *
+ * A claim whose citations are ALL dropped (the model hallucinated every id) is
+ * itself dropped — an uncited claim is invalid (AC-FN-8) and would render as an
+ * unjumpable point, so it must never be persisted.
  */
 function sanitizeClaims(
   claims: ThreadSummaryClaim[],
   messages: Message[],
 ): ThreadSummaryClaim[] {
   const knownIds = new Set(messages.map((m) => m.id));
-  return claims.map((claim) => ({
-    text: claim.text,
-    citations: claim.citations.filter((id) => knownIds.has(id)),
-  }));
+  return claims
+    .map((claim) => ({
+      text: claim.text,
+      citations: claim.citations.filter((id) => knownIds.has(id)),
+    }))
+    .filter((claim) => claim.citations.length > 0);
 }
 
 /**

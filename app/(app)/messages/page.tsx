@@ -239,7 +239,10 @@ export default async function MessagesPage({
 }: {
   searchParams: Promise<{ c?: string }>;
 }) {
-  const ownerRef = (await resolveOwnerRef()) ?? "";
+  // Fail closed: with no authenticated owner (production, no Clerk session)
+  // resolveOwnerRef returns null — never run inbox queries against an empty ref.
+  const ownerRef = await resolveOwnerRef();
+  if (!ownerRef) return <EmptyMessages />;
   const threads = await listOwnerThreads(ownerRef);
   if (threads.length === 0) return <EmptyMessages />;
 

@@ -370,9 +370,16 @@ export async function markRead(
 
   // Monotonic guard: advance only when the target is strictly newer than the
   // current watermark. A null watermark (row exists, never marked) advances.
+  // The lookup is SCOPED to this conversation — `last_read_message_id` is not an
+  // FK, so a stale/corrupted watermark pointing at another thread's message
+  // resolves to nothing here and the guard advances to the correct in-thread
+  // target rather than comparing against a foreign send order.
   if (existing.lastReadMessageId !== null) {
     const current = await db.query.messages.findFirst({
-      where: eq(messages.id, existing.lastReadMessageId),
+      where: and(
+        eq(messages.id, existing.lastReadMessageId),
+        eq(messages.conversationId, parsed.conversationId),
+      ),
     });
     if (current && !isNewerMessage(target, current)) {
       return existing;
