@@ -13,6 +13,7 @@ import { AgentSurface } from "@/components/a2ui/AgentSurface";
 import type { ServerEnvelope } from "@/lib/a2ui/protocol";
 import { surfaceEnvelopeSchema } from "@/lib/a2ui/protocol";
 import type { GuestSession } from "@/lib/a2ui/session";
+import { resolvePublicThread } from "@/lib/messaging/publicThread";
 
 import guestReservation from "@/lib/a2ui/fixtures/guest-reservation.json";
 import guestHouseRules from "@/lib/a2ui/fixtures/guest-house-rules.json";
@@ -21,6 +22,10 @@ import guestWoConfirmation from "@/lib/a2ui/fixtures/guest-wo-confirmation.json"
 export const metadata: Metadata = {
   title: "Your concierge — StayOps",
 };
+
+// Resolves the guest's own message thread from the DB (tokenized), so this page
+// can't be prerendered against a build-time DB.
+export const dynamic = "force-dynamic";
 
 function buildGuestStream(): ServerEnvelope[] {
   return [
@@ -66,5 +71,20 @@ export default async function GuestConciergePage({
     guestName: "Jordan",
   };
 
-  return <AgentSurface session={session} stream={buildGuestStream()} />;
+  // The guest's OWN single-thread history (D9) — reachable from the Messages nav
+  // chip. Tokenized isolation is enforced by the resolver; this is real DB data,
+  // separate from the fixture concierge stream above.
+  const messageThread = await resolvePublicThread("guest", token, {
+    viewerName: session.guestName,
+    viewerRole: "Guest",
+    hostName: session.propertyName,
+  });
+
+  return (
+    <AgentSurface
+      session={session}
+      stream={buildGuestStream()}
+      messageThread={messageThread}
+    />
+  );
 }

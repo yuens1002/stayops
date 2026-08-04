@@ -27,6 +27,7 @@ import {
 
 import { cn } from "@/lib/utils";
 
+import { usePublicView } from "./PublicViewContext";
 import { useSession } from "./session/SessionContext";
 
 interface NavChip {
@@ -34,12 +35,16 @@ interface NavChip {
   icon: LucideIcon;
   /** Render the accent unread dot (Messages). */
   unread?: boolean;
+  /** Opens the single-thread messages view (D9); other chips stay inert. */
+  opensMessages?: boolean;
 }
 
 const NAV_CHIPS: Record<"guest" | "contractor", NavChip[]> = {
-  guest: [{ label: "Messages", icon: MessageCircleIcon, unread: true }],
+  guest: [
+    { label: "Messages", icon: MessageCircleIcon, unread: true, opensMessages: true },
+  ],
   contractor: [
-    { label: "Messages", icon: MessageCircleIcon, unread: true },
+    { label: "Messages", icon: MessageCircleIcon, unread: true, opensMessages: true },
     { label: "Calendar", icon: CalendarIcon },
     { label: "Jobs", icon: ClipboardListIcon },
   ],
@@ -47,6 +52,7 @@ const NAV_CHIPS: Record<"guest" | "contractor", NavChip[]> = {
 
 export function Composer({ onActivate }: { onActivate?: () => void }) {
   const session = useSession();
+  const publicView = usePublicView();
   const placeholder =
     session.kind === "guest"
       ? "Ask your concierge anything…"
@@ -56,23 +62,34 @@ export function Composer({ onActivate }: { onActivate?: () => void }) {
   return (
     <div className="shrink-0 border-t border-divider bg-surface-paper px-4 py-3">
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
-        {chips.map(({ label, icon: Icon, unread }) => (
-          <button
-            key={label}
-            type="button"
-            disabled
-            className="flex items-center gap-1.5 rounded-full bg-surface-card px-3 py-1.5 font-heading text-xs font-semibold text-muted-foreground ring-1 ring-card-border"
-          >
-            <Icon aria-hidden="true" className="size-3.5" />
-            {label}
-            {unread ? (
-              <span
-                aria-hidden="true"
-                className="size-1.5 rounded-full bg-accent"
-              />
-            ) : null}
-          </button>
-        ))}
+        {chips.map(({ label, icon: Icon, unread, opensMessages }) => {
+          // The Messages chip opens the single-thread view (D9) when the surface
+          // wired the navigation; every other chip stays a designed-in stub.
+          const onOpen =
+            opensMessages && publicView ? publicView.openMessages : undefined;
+          return (
+            <button
+              key={label}
+              type="button"
+              disabled={!onOpen}
+              onClick={onOpen}
+              className={cn(
+                "flex items-center gap-1.5 rounded-full bg-surface-card px-3 py-1.5 font-heading text-xs font-semibold text-muted-foreground ring-1 ring-card-border",
+                onOpen &&
+                  "cursor-pointer text-foreground hover:bg-surface-paper",
+              )}
+            >
+              <Icon aria-hidden="true" className="size-3.5" />
+              {label}
+              {unread ? (
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 rounded-full bg-accent"
+                />
+              ) : null}
+            </button>
+          );
+        })}
       </div>
       <div className="flex items-center gap-2 rounded-full bg-surface-card px-2 py-1.5 ring-1 ring-card-border">
         <button

@@ -14,6 +14,7 @@ import type { ServerEnvelope } from "@/lib/a2ui/protocol";
 import type { Session } from "@/lib/a2ui/session";
 
 import { ContractorNavProvider } from "./contractor/ContractorNavContext";
+import type { PublicThreadData } from "./messages/thread-model";
 import { PublicSurface } from "./PublicSurface";
 import { SessionProvider } from "./session/SessionContext";
 import { FixtureStreamProvider } from "./transport/FixtureStreamProvider";
@@ -25,6 +26,7 @@ export function AgentSurface({
   session,
   stream,
   workOrderStreams,
+  messageThread,
 }: {
   session: Session;
   /**
@@ -38,6 +40,12 @@ export function AgentSurface({
    * M1-shaped model where the SSE client subscribes per active work order.
    */
   workOrderStreams?: WorkOrderStreams;
+  /**
+   * The party's own single-thread history (Iteration 3 / D9), resolved
+   * server-side from the token. Handed to `<PublicSurface />` for the Messages
+   * nav-chip view; this is REAL DB data, distinct from the fixture stream stub.
+   */
+  messageThread?: PublicThreadData;
 }) {
   // Active work order for the contractor drill-down; guests never read this.
   const [activeWorkOrderId, setActiveWorkOrderId] = useState(() =>
@@ -68,7 +76,7 @@ export function AgentSurface({
      * ─────────────────────────────────────────────────────────────────────────
      */
     <FixtureStreamProvider script={script}>
-      <PublicSurface />
+      <PublicSurface messageThread={messageThread} />
     </FixtureStreamProvider>
   );
 

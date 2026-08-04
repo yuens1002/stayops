@@ -74,7 +74,14 @@ The reference mock the owner shared is an Airbnb thread and carries several of *
 
 ## Open question for the owner
 
-- **Realtime or refresh?** A true messaging feel implies live delivery, which means an SSE/polling channel for threads. The A2UI stream already exists as a transport pattern and could carry message events, but that couples human messaging to the agent channel. Decide before D4: (a) poll on an interval, (b) reuse the A2UI stream, (c) a dedicated thread stream. Recommendation: **(a) polling** for this iteration — it is honest, cheap, and defers the coupling decision until the M1 SSE work has settled.
+- **Realtime or refresh?** ~~A true messaging feel implies live delivery…~~ **RESOLVED 2026-08-03 (owner): (a) poll on focus + a light interval.** No new transport, no coupling to the agent SSE channel; a dedicated realtime channel stays a later add if volume ever demands it.
+
+## D1 landed — schema shape (owner-confirmed 2026-08-03, re-frozen at 22 tables)
+
+- `messages` += `sender_ref` (authorship: only the author may edit/delete), `edited_at` (edit stamp; original `created_at` preserved), `deleted_at` (SOFT delete tombstone).
+- `message_read_state` (new table) — one row per (conversation, participant); `last_read_message_id` is a monotonic watermark. "Read by X" is derived, not stored per-message.
+- `thread_summaries` (new table) — the cache: `claims` (each with `citations` = message ids), `covers_through` (newest-covered message id = the cache key), `generated_at`.
+- Table count 20 → **22**; migration pushed to the dev DB; `tests/contracts.test.ts` pins the new columns + tables (47 tests). Seed population of a demo direct thread is done by the thread-query/UI deliverables.
 
 ## Commit schedule
 

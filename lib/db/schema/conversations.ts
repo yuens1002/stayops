@@ -59,6 +59,10 @@ export const messages = pgTable(
     // Chat role (user/assistant/system/tool) — transport-level, kept as text
     // so the agent pipe (track B4) owns the vocabulary.
     role: text("role").notNull(),
+    // Iteration 3: who sent this message, for authorship enforcement on a
+    // `kind=direct` thread (only the author may edit/delete). The owner's Clerk
+    // id, or the guest/contact participant ref; null for agent/system messages.
+    senderRef: text("sender_ref"),
     channel: messageChannelEnum("channel").notNull().default("app"),
     externalRef: text("external_ref"),
     audioUrl: text("audio_url"),
@@ -66,12 +70,71 @@ export const messages = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    // Iteration 3 message lifecycle: `edited_at` stamps an edit (the original
+    // `created_at` is preserved, so an edited message can never present as
+    // pristine); `deleted_at` is a SOFT delete — a tombstone that keeps the row
+    // and its position in history, never a hard delete (threads are the
+    // operational record of what was agreed).
+    editedAt: timestamp("edited_at", { withTimezone: true }),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [
     // Gmail message id idempotency key for the Google Voice ingestion cron.
     uniqueIndex("messages_external_ref_idx").on(t.externalRef),
   ],
 );
+
+// Iteration 3 — per-participant read state on a direct thread. One row per
+// (conversation, participant); `last_read_message_id` is a monotonic watermark
+// (only ever advances to a newer message). "Read by <name>" is derived: a
+// message is read by a participant when their watermark is at or past it.
+export const messageReadState = pgTable(
+  "message_read_state",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    // The participant whose read position this is (owner Clerk id, or the
+    // guest/contact participant ref).
+    participantRef: text("participant_ref").notNull(),
+    // Newest message this participant has read (watermark). Not an FK — messages
+    // are never hard-deleted (tombstones), so the pointer never dangles.
+    lastReadMessageId: uuid("last_read_message_id"),
+    lastReadAt: timestamp("last_read_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("message_read_state_participant_idx").on(
+      t.conversationId,
+      t.participantRef,
+    ),
+  ],
+);
+
+// Iteration 3 — cache-keyed AI thread summary. One row per conversation.
+// `covers_through` is the id of the newest message the summary was computed
+// over: on read, if the thread's newest message id matches it, serve cached
+// (zero model calls); otherwise regenerate. `claims` are the summarized points,
+// each carrying the message id(s) it cites so the UI can tap through to source.
+export const threadSummaries = pgTable("thread_summaries", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  conversationId: uuid("conversation_id")
+    .notNull()
+    .unique()
+    .references(() => conversations.id, { onDelete: "cascade" }),
+  claims: jsonb("claims")
+    .$type<{ text: string; citations: string[] }[]>()
+    .notNull()
+    .default([]),
+  // Watermark: the newest message id this summary was computed over. Not an FK
+  // (cache key over never-hard-deleted messages).
+  coversThrough: uuid("covers_through"),
+  generatedAt: timestamp("generated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
 
 // Persisted A2UI surface state so token surfaces rehydrate from Postgres.
 export const a2uiSurfaces = pgTable("a2ui_surfaces", {
