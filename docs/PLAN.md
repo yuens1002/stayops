@@ -166,6 +166,16 @@ conversations, messages, a2ui_surfaces   id, subject_type(owner|guest|contractor
                       -- Messages inbox, owner spec §5.4; guest/contractor "message the host" threads);
                       -- agent chat on token surfaces is owner-readable (contractor spec §1.4);
                       -- public_inquiry = pre-booking inquiry threads in the owner's Messages inbox
+                      -- Iteration 3 amendment (2026-08-03): messages += sender_ref (authorship),
+                      -- edited_at, deleted_at (SOFT delete tombstone). See "Messaging architecture".
+
+message_read_state    id, conversation_id, participant_ref, last_read_message_id?, last_read_at
+                      -- Iteration 3: per-participant read watermark (monotonic), one row per
+                      -- (conversation, participant); "read by X" is derived, not stored per message
+
+thread_summaries      id, conversation_id unique, claims jsonb [{text, citations[]}],
+                      covers_through? (newest covered message id = cache key), generated_at
+                      -- Iteration 3: cache-keyed AI thread summary (lazy regenerate-on-read)
 
 tool_invocations      id, actor(owner_via_agent|contractor|guest|system), tool_name,
                       args jsonb (sensitive values redacted), result jsonb, entity_refs jsonb,
