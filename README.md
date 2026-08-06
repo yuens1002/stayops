@@ -2,7 +2,10 @@
 
 A personal, **chat-first** short-term-rental operations app. The owner doesn't manage the portfolio through forms — they **talk to a management agent** that executes every change as an audited tool call, while the app's pages stay read-only views of state. Around that agent: a conversational concierge for guests, a **prescribed checklist-based workflow** that cleaning/maintenance contractors must complete and report on before approval, and reporting.
 
-![stayops owner surface — the triage dashboard and the agent sheet, where every action runs as a tool call and leaves a receipt](docs/assets/stayops-demo.gif)
+<p align="center">
+<img src="docs/assets/stayops-mobile.gif" alt="stayops contractor checklist on mobile — requirement-gated steps with photo evidence and a submit gate" width="340"><br>
+<em>The contractor's prescribed checklist on a phone — requirement-gated steps with photo evidence, and a submit gate that won't pass the job until it's complete.</em>
+</p>
 
 Built for personal use (managing a handful of the author's own properties) and shared publicly in case it's useful to others running their own rentals. **Single operator** — not a multi-tenant product, no vendor marketplace, and **no payment processing**: bookings originate on the platforms (Airbnb, Furnished Finder) and sync in.
 
