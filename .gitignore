@@ -38,3 +38,6 @@ next-env.d.ts
 
 # Local-only design mock references (PLAN.md: deliberately not committed)
 docs/SPA chat interface design/
+
+# Local-only launch/marketing drafts (not committed)
+launch-drafts/
