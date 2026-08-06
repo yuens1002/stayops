@@ -2,6 +2,8 @@
 
 A personal, **chat-first** short-term-rental operations app. The owner doesn't manage the portfolio through forms — they **talk to a management agent** that executes every change as an audited tool call, while the app's pages stay read-only views of state. Around that agent: a conversational concierge for guests, a **prescribed checklist-based workflow** that cleaning/maintenance contractors must complete and report on before approval, and reporting.
 
+![stayops owner surface — the triage dashboard and the agent sheet, where every action runs as a tool call and leaves a receipt](docs/assets/stayops-demo.gif)
+
 Built for personal use (managing a handful of the author's own properties) and shared publicly in case it's useful to others running their own rentals. **Single operator** — not a multi-tenant product, no vendor marketplace, and **no payment processing**: bookings originate on the platforms (Airbnb, Furnished Finder) and sync in.
 
 > **Status — fixture-verified prototype (pre-integration).** The full planned build is implemented and verified: contracts, backend services, the three surfaces, and the design system. Everything runs today against **fixtures, a seeded database, and a mock model** — it is *not yet wired to live transport, real auth, or a live model*. That wiring is the M-series integration milestones (see [`docs/PLAN.md`](docs/PLAN.md)). 180+ tests; `next build` green.
