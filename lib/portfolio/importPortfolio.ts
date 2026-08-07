@@ -109,8 +109,10 @@ function unitColumnValues(unit: PortfolioUnit) {
 async function upsertUnitFeed(
   unitId: string,
   icalImportUrl: string,
+  explicitPlatform?: CalendarPlatform,
 ): Promise<PortfolioImportResult["feeds"][number]> {
-  const platform = inferPlatform(icalImportUrl);
+  // Explicit platform (from the file) wins; otherwise infer from the URL host.
+  const platform = explicitPlatform ?? inferPlatform(icalImportUrl);
   // Match by unitId alone: one import feed per unit in the file format.
   const [existing] = await db
     .select()
@@ -224,7 +226,9 @@ export async function importPortfolio(
       }
 
       if (unit.icalImportUrl) {
-        result.feeds.push(await upsertUnitFeed(unitId, unit.icalImportUrl));
+        result.feeds.push(
+          await upsertUnitFeed(unitId, unit.icalImportUrl, unit.platform),
+        );
       }
     }
   }

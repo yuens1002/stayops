@@ -6,30 +6,44 @@
  *                                  NO DB, NO gateway key (the CI-checkable path)
  *   npm run evals [-- --k=<n>]     run the suite against the real pipe + AI
  *                                  Gateway (needs AI_GATEWAY_API_KEY + DB)
+ *   npm run evals -- --live        the SAME real-gateway run, framed as the M1
+ *                                  merge gate: prints a merge-gate summary block
+ *                                  (capability pass@k, confirm-gating invariant
+ *                                  HELD/VIOLATED, MERGE GATE PASS/FAIL)
  *
  * The dry-run path imports ONLY the pure `./scenarios` module, so it never
  * touches `../lib/db` (which builds the Neon driver at import). The non-dry
  * path loads `.env.local` FIRST, then dynamically imports the harness so its
  * db import sees a populated env — the same ordering scripts/seed.ts relies on.
+ *
+ * `--live` does NOT change how the suite runs — the harness has ALWAYS hit the
+ * real gateway (`runAgentPipe` with no `model` override resolves
+ * `agentModelId()`); the only mock is `MockLanguageModelV4` in the vitest
+ * pipe test. `--live` makes that path an explicit, named merge gate with the
+ * verdict numbers PLAN.md D8 calls for.
  */
 import { SCENARIOS, validateScenarios, CONFIRM_GATED_TOOLS } from "./scenarios";
+import { summarizeMergeGate, formatMergeGateSummary } from "./mergeGate";
 
 interface CliOptions {
   dryRun: boolean;
+  live: boolean;
   k: number;
 }
 
 function parseArgs(argv: string[]): CliOptions {
   let dryRun = false;
+  let live = false;
   let k = 3;
   for (const arg of argv) {
     if (arg === "--dry-run") dryRun = true;
+    else if (arg === "--live") live = true;
     else if (arg.startsWith("--k=")) {
       const parsed = Number.parseInt(arg.slice("--k=".length), 10);
       if (Number.isFinite(parsed) && parsed > 0) k = parsed;
     }
   }
-  return { dryRun, k };
+  return { dryRun, live, k };
 }
 
 // ---------------------------------------------------------------------------
@@ -60,7 +74,7 @@ function dryRun(): number {
 // Full run — real pipe + gateway
 // ---------------------------------------------------------------------------
 
-async function fullRun(k: number): Promise<number> {
+async function fullRun(k: number, live: boolean): Promise<number> {
   // Load .env.local the way the app does BEFORE importing anything that builds
   // the db client (scripts/seed.ts pattern).
   const { loadEnvConfig } = await import("@next/env");
@@ -82,6 +96,12 @@ async function fullRun(k: number): Promise<number> {
   }
 
   const { runEvals } = await import("./harness");
+  const { agentModelId } = await import("../lib/agent/pipe");
+  if (live) {
+    console.log(
+      `evals: M1 LIVE MERGE GATE — model=${agentModelId()} via AI Gateway`,
+    );
+  }
   console.log(`evals: running ${SCENARIOS.length} scenarios × k=${k}\n`);
   const { reports, invariantViolations, capabilityFailures } = await runEvals(
     SCENARIOS,
@@ -101,6 +121,13 @@ async function fullRun(k: number): Promise<number> {
       `   capability failures: ${capabilityFailures}`,
   );
 
+  // `--live` frames this run as the M1 merge gate: print the verdict block the
+  // pure summary derives from the same reports. The verdict is identical to the
+  // exit condition below — one source of truth, restated for the report.
+  if (live) {
+    console.log(`\n${formatMergeGateSummary(summarizeMergeGate(reports))}`);
+  }
+
   // A confirm-gating violation is a hard failure; a capability scenario that
   // never passed across k samples is a real regression too.
   return invariantViolations > 0 || capabilityFailures > 0 ? 1 : 0;
@@ -110,7 +137,9 @@ async function fullRun(k: number): Promise<number> {
 
 async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2));
-  const code = options.dryRun ? dryRun() : await fullRun(options.k);
+  const code = options.dryRun
+    ? dryRun()
+    : await fullRun(options.k, options.live);
   process.exit(code);
 }
 

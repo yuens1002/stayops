@@ -10,6 +10,7 @@
     "test": "vitest run",
     "evals": "tsx evals/run.ts",
     "import": "tsx scripts/import-portfolio.ts",
+    "golden:calendar-sync": "tsx scripts/calendar-sync-golden-path.ts",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "gate1": "tsx scripts/check-acs-coverage.ts"

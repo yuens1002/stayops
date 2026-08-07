@@ -17,7 +17,7 @@
 import type { ReactNode } from "react";
 
 import { AgentLauncherProvider } from "@/components/a2ui/owner-chrome/agent-launcher";
-import { OwnerChrome } from "@/components/a2ui/owner-chrome/OwnerChrome";
+import { OwnerAgentMount } from "@/components/a2ui/owner-chrome/OwnerAgentMount";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
@@ -26,7 +26,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <div className="mx-auto w-full max-w-7xl px-4 pt-6 pb-28 lg:pt-24 lg:pb-10">
           {children}
         </div>
-        <OwnerChrome />
+        {/* Server component: rehydrates the owner transcript + pending confirms
+            from Postgres (D5) and mounts the live agent chrome (D4). */}
+        <OwnerAgentMount />
       </div>
     </AgentLauncherProvider>
   );

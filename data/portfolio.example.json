@@ -22,7 +22,8 @@
           "doorCode": "3390#",
           "houseManual": "Thermostat is by the front door (keep between 62-74F). Soaking tub cover must be re-latched after use. Trash pickup is Thursday — bins to the curb Wednesday night.",
           "houseRules": "No smoking. Quiet hours 10pm-8am. Pets allowed with prior approval. No parties or events.",
-          "icalImportUrl": "https://www.airbnb.com/calendar/ical/00000002.ics?s=examplefixture"
+          "icalImportUrl": "http://localhost:3000/fixtures/calendar/example-airbnb-house.ics",
+          "platform": "airbnb"
         },
         {
           "ref": "example-sunset-vista-adu",
@@ -40,7 +41,8 @@
           "doorCode": "5521#",
           "houseManual": "Mini-split remote is on the kitchenette wall. Patio gate latches from the inside — please keep it closed so the dog next door stays out.",
           "houseRules": "No smoking. Quiet hours 10pm-8am. No pets in the ADU.",
-          "icalImportUrl": "https://www.furnishedfinder.com/calendar/ical/EX0002.ics?s=examplefixture"
+          "icalImportUrl": "http://localhost:3000/fixtures/calendar/example-ff-adu.ics",
+          "platform": "furnished_finder"
         }
       ]
     },

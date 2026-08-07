@@ -20,7 +20,7 @@
  */
 import { z } from "zod";
 
-import { contactTypeEnum, unitTypeEnum } from "@/lib/db/schema";
+import { calendarPlatformEnum, contactTypeEnum, unitTypeEnum } from "@/lib/db/schema";
 
 // A stable slug identifying an entity within the file (not persisted).
 const refSchema = z.string().trim().min(1);
@@ -45,6 +45,11 @@ export const portfolioUnitSchema = z.object({
   // importer creates/updates one calendar_feeds row for the unit; the platform
   // is inferred from the URL host (see importPortfolio.inferPlatform).
   icalImportUrl: z.url().optional(),
+  // Optional explicit feed platform. Overrides host inference — needed when the
+  // import URL host does not encode the platform (e.g. the D7 golden-path test
+  // world serves fixtures from a local host that would otherwise infer `other`
+  // and be skipped by the sync reconciler). Omit for real portfolios.
+  platform: z.enum(calendarPlatformEnum.enumValues).optional(),
 });
 export type PortfolioUnit = z.infer<typeof portfolioUnitSchema>;
 

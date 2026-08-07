@@ -13,9 +13,7 @@
  * first-party read-only views (owner spec §5), not agent-streamed surfaces.
  */
 import type {
-  ConfirmCardProps,
   ContractorJobStatus,
-  ToolReceiptProps,
   WorkOrderChecklistProps,
   WorkOrderType,
 } from "@/lib/a2ui/catalog";
@@ -512,42 +510,6 @@ export const OWNER_THREADS: readonly MessageThread[] = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// Agent sheet (owner spec §2–§4 — receipts + a pending confirm card)
-// ---------------------------------------------------------------------------
-
-/** Receipts standing in the current session's log (composed via `ToolReceipt`). */
-export const AGENT_SHEET_RECEIPTS: readonly ToolReceiptProps[] = [
-  {
-    toolInvocationId: "ti-201",
-    toolName: "update_booking",
-    status: "done",
-    outcome: "Extended Priya's stay to Aug 15",
-    href: "/calendar",
-    timestamp: "2026-08-11T16:04:00Z",
-  },
-  {
-    toolInvocationId: "ti-202",
-    toolName: "create_job",
-    status: "done",
-    outcome: "WO #62 created · Bungalow turnover",
-    href: "/jobs",
-    timestamp: "2026-08-11T16:05:00Z",
-  },
-];
-
-/** Pending confirm card sitting in the sheet (composed via `ConfirmCard`). */
-export const AGENT_SHEET_CONFIRM: ConfirmCardProps = {
-  toolName: "process_payment",
-  summary: "Marisol Vega · Creekside ADU turnover · paid outside the app, marked here",
-  confirmLabel: "Approve & mark paid",
-  amountCents: 12000,
-  state: "pending",
-};
-
-/** Count on the FAB badge — receipts since the sheet was last opened (§2). */
-export const AGENT_UNREAD_RECEIPTS = AGENT_SHEET_RECEIPTS.length;
-
-/** The latest receipt, shown in the transient FAB peek (§2). */
-export const AGENT_LATEST_RECEIPT =
-  AGENT_SHEET_RECEIPTS[AGENT_SHEET_RECEIPTS.length - 1];
+// The agent sheet's conversation, receipts, and confirm gate are LIVE as of
+// M1 / D4 — streamed through the transport and rehydrated from Postgres (D5),
+// no longer fixture data. The retired AGENT_SHEET_* stubs lived here.

@@ -19,6 +19,7 @@ import {
   cancelManualBooking,
   createManualBooking,
   listBookingsInRange,
+  type ManualBookingCreateInput,
 } from "@/lib/services/bookingService";
 import {
   createContactInputSchema,
@@ -73,30 +74,36 @@ const guestContactToolFields = {
   amountCents: z.int().nonnegative().optional(),
 };
 
-/** Tool-facing manual-booking schema (ISO-string dates); service re-validates. */
-const manualBookingToolSchema = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("booking"),
-    unitId: uuid,
-    checkIn: isoDate,
-    checkOut: isoDate,
-    ...guestContactToolFields,
-  }),
-  z.object({
-    kind: z.literal("lease"),
-    unitId: uuid,
-    checkIn: isoDate,
-    checkOut: isoDate,
-    ...guestContactToolFields,
-    monthlyRentCents: z.int().positive(),
-  }),
-  z.object({
-    kind: z.literal("block"),
-    unitId: uuid,
-    checkIn: isoDate,
-    checkOut: isoDate,
-  }),
-]);
+/**
+ * Tool-facing manual-booking schema — a FLAT object, NOT a discriminated union.
+ *
+ * Anthropic tool `input_schema` must be object-rooted (`type: "object"`); a Zod
+ * discriminated union serializes to a root `oneOf`/`anyOf` with NO `type`, which
+ * the AI Gateway rejects (`tools.N.custom.input_schema.type: Field required`),
+ * failing EVERY owner turn. `createManualBooking` re-validates with the strict
+ * discriminated union (`manualBookingCreateSchema`), so an invalid combination —
+ * a lease missing `monthlyRentCents`, or guest/money fields on a block —
+ * surfaces as a service-side VALIDATION error (an `error` envelope), never
+ * silent bad data. The per-`kind` rules live in the field descriptions so the
+ * model composes a valid call. (ISO-string dates; the service re-parses.)
+ */
+const manualBookingToolSchema = z.object({
+  kind: z
+    .enum(["booking", "lease", "block"])
+    .describe(
+      "booking = short-term stay; lease = mid-term stay that REQUIRES monthlyRentCents; " +
+        "block = owner date-hold with NO guest or money fields.",
+    ),
+  unitId: uuid,
+  checkIn: isoDate,
+  checkOut: isoDate,
+  ...guestContactToolFields,
+  monthlyRentCents: z
+    .int()
+    .positive()
+    .optional()
+    .describe("Required when kind='lease'; omit for 'booking' and 'block'."),
+});
 
 /** Tool-facing calendar-range query (ISO-string dates). */
 const bookingRangeToolSchema = z.object({
@@ -259,7 +266,12 @@ export function ownerTools(ctx: OwnerToolContext): ToolSet {
           toolName: "create_manual_booking",
           args,
           body: async () => {
-            const booking = await createManualBooking(args);
+            // The flat tool schema is a superset of the service's strict
+            // discriminated union; `createManualBooking` re-parses and rejects
+            // invalid per-kind combinations, so this cast is validated at runtime.
+            const booking = await createManualBooking(
+              args as ManualBookingCreateInput,
+            );
             return {
               outcome: `${booking.kind} created for the unit`,
               href: `/owner/bookings/${booking.id}`,

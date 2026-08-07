@@ -235,6 +235,83 @@ describe("SseTransportProvider (D3)", () => {
     );
   });
 
+  it("seeds the feed AND the replay transcript from initialEnvelopes (D5 cold start)", async () => {
+    // A rehydration seed: a prior user turn, the agent's reply, and a pending
+    // confirm surface — the shape `loadAgentRehydration` returns.
+    const seededUser: ServerEnvelope = {
+      type: "message",
+      messageId: "seed-u1",
+      role: "user",
+      content: "cancel that booking",
+    };
+    const seededAssistant: ServerEnvelope = {
+      type: "message",
+      messageId: "seed-a1",
+      role: "assistant",
+      content: "Confirm below and I'll cancel it.",
+    };
+    const seededSurface: ServerEnvelope = {
+      type: "surface",
+      surfaceId: "seed-s1",
+      components: [
+        {
+          id: "confirm",
+          type: "ConfirmCard",
+          props: {
+            toolName: "cancel_manual_booking",
+            summary: "Cancel Priya's booking",
+            confirmLabel: "Cancel booking",
+            state: "pending",
+          },
+        },
+      ],
+      dataModel: { toolName: "cancel_manual_booking", confirmationKey: "k-1" },
+    };
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      body: streamOf([frame(MESSAGE_ENVELOPE)]),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <SseTransportProvider
+        surface="owner"
+        initialEnvelopes={[seededUser, seededAssistant, seededSurface]}
+      >
+        <Probe statusLog={[]} />
+      </SseTransportProvider>,
+    );
+
+    // The seeded feed is visible at mount, idle — no turn ran to produce it.
+    expect(screen.getByTestId("status").textContent).toBe("done");
+    const seeded = Array.from(screen.getByTestId("feed").children).map(
+      (li) => li.textContent,
+    );
+    expect(seeded).toEqual([
+      "message:cancel that booking",
+      "message:Confirm below and I'll cancel it.",
+      "surface:surface",
+    ]);
+
+    // The first live turn must POST the seeded transcript (both message turns,
+    // the surface is display-only, not a turn) plus the new user turn — else the
+    // server, which has no session memory, would answer with amnesia.
+    fireEvent.click(screen.getByText("send"));
+    await waitFor(() => {
+      expect(screen.getByTestId("feed").children).toHaveLength(4);
+    });
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({
+      messages: [
+        { role: "user", content: "cancel that booking" },
+        { role: "assistant", content: "Confirm below and I'll cancel it." },
+        { role: "user", content: "make a work order" },
+      ],
+    });
+  });
+
   it("surfaces a non-2xx JSON error as an error envelope and error status", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: false,
