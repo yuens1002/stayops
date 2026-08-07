@@ -41,3 +41,7 @@ docs/SPA chat interface design/
 
 # Local-only launch/marketing drafts (not committed)
 launch-drafts/
+
+# Owner's real portfolio import (contains live feed URLs / access info).
+# data/portfolio.example.json (the committed test world) is NOT ignored.
+data/portfolio.json

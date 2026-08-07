@@ -41,9 +41,12 @@ export default function RootLayout({
     </html>
   );
 
-  // T0: Clerk is optional until the Clerk app is provisioned and keys land in
-  // .env.local — remove this gate at milestone M1 (owner surface live).
+  // Clerk mounts once the publishable key is provisioned; without it (CI /
+  // build without secrets) the app renders unwrapped and the proxy.ts key-gate
+  // passes requests through. `signInUrl` points client components (e.g.
+  // redirectToSignIn from a Clerk control component) at our local sign-in
+  // page; the middleware carries the same value in its own options (proxy.ts).
   if (!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) return inner;
 
-  return <ClerkProvider>{inner}</ClerkProvider>;
+  return <ClerkProvider signInUrl="/sign-in">{inner}</ClerkProvider>;
 }

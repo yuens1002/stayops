@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "evals": "tsx evals/run.ts",
+    "import": "tsx scripts/import-portfolio.ts",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "gate1": "tsx scripts/check-acs-coverage.ts"

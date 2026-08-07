@@ -64,9 +64,12 @@ export function AgentSurface({
      *
      * AT M1, swap ONLY this element for the real SSE client, e.g.
      *
-     *     <SseTransportProvider url={`/api/a2ui/stream/${session.token}`}>
+     *     <SseTransportProvider surface={session.kind} authToken={session.token}>
      *       <PublicSurface />
      *     </SseTransportProvider>
+     *
+     * The client POSTs the turn to `/api/agent/{surface}` and streams the SSE
+     * envelopes back into the same TransportContext this stub publishes.
      *
      * Both providers publish the same TransportContext, and <AgentStream /> +
      * every catalog card read it through useTransport(). No consumer imports a

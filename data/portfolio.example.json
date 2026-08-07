@@ -1,0 +1,90 @@
+{
+  "properties": [
+    {
+      "ref": "example-sunset-vista",
+      "name": "Example Sunset Vista Retreat",
+      "address": "77 Ridgecrest Way, Bend, OR 97703",
+      "description": "A high-desert hillside home with two stays — the whole house plus a garden ADU — sharing a fire pit, a soaking tub, and long views to the Cascades.",
+      "units": [
+        {
+          "ref": "example-sunset-vista-house",
+          "label": "Whole House",
+          "unitType": "whole_property",
+          "bedrooms": 3,
+          "bathrooms": 2,
+          "maxGuests": 6,
+          "baseNightlyRateCents": 27500,
+          "description": "A light-filled three-bedroom with a chef's kitchen, a wraparound deck, and a private cedar soaking tub facing the sunset.",
+          "features": ["Whole property", "Soaking tub", "Mountain views", "Fire pit"],
+          "amenities": ["Fast wifi", "Free parking", "Full kitchen", "Washer & dryer"],
+          "wifiNetwork": "SunsetVista-Guest",
+          "wifiPassword": "high-desert-2026",
+          "doorCode": "3390#",
+          "houseManual": "Thermostat is by the front door (keep between 62-74F). Soaking tub cover must be re-latched after use. Trash pickup is Thursday — bins to the curb Wednesday night.",
+          "houseRules": "No smoking. Quiet hours 10pm-8am. Pets allowed with prior approval. No parties or events.",
+          "icalImportUrl": "https://www.airbnb.com/calendar/ical/00000002.ics?s=examplefixture"
+        },
+        {
+          "ref": "example-sunset-vista-adu",
+          "label": "Garden ADU",
+          "unitType": "adu",
+          "bedrooms": 1,
+          "bathrooms": 1,
+          "maxGuests": 2,
+          "baseNightlyRateCents": 15000,
+          "description": "A private garden-level studio with its own entrance, a full kitchenette, and a patio opening onto the xeriscaped yard.",
+          "features": ["Private ADU", "Own entrance", "Garden patio"],
+          "amenities": ["Fast wifi", "Kitchenette", "Free parking"],
+          "wifiNetwork": "SunsetVista-Guest",
+          "wifiPassword": "high-desert-2026",
+          "doorCode": "5521#",
+          "houseManual": "Mini-split remote is on the kitchenette wall. Patio gate latches from the inside — please keep it closed so the dog next door stays out.",
+          "houseRules": "No smoking. Quiet hours 10pm-8am. No pets in the ADU.",
+          "icalImportUrl": "https://www.furnishedfinder.com/calendar/ical/EX0002.ics?s=examplefixture"
+        }
+      ]
+    },
+    {
+      "ref": "example-old-town-loft",
+      "name": "Example Old Town Loft",
+      "address": "410 Harbor St, Astoria, OR 97103",
+      "description": "A restored brick loft over a former cannery, a block from the riverwalk and steps from the Sunday market.",
+      "units": [
+        {
+          "ref": "example-old-town-loft-room",
+          "label": "River Room",
+          "unitType": "private_room",
+          "bedrooms": 1,
+          "bathrooms": 1,
+          "maxGuests": 2,
+          "baseNightlyRateCents": 11900,
+          "description": "A private ensuite room in the shared loft with a river-facing window seat and access to the communal kitchen.",
+          "features": ["Private room", "River view", "Ensuite bath"],
+          "amenities": ["Fast wifi", "Shared kitchen", "Coffee bar"],
+          "wifiNetwork": "OldTownLoft",
+          "wifiPassword": "cannery-row-42",
+          "doorCode": "1889#",
+          "houseManual": "Building entry is the blue door on Harbor St — code opens both the street door and your room. Street parking only; the market closes Harbor St on Sunday mornings.",
+          "houseRules": "No smoking. Quiet hours 9pm-8am. Shared spaces — please tidy the kitchen after use.",
+          "icalImportUrl": "https://ics.example.com/portfolio/old-town-loft-river-room.ics"
+        }
+      ]
+    }
+  ],
+  "contacts": [
+    {
+      "name": "Example Cleaner — Rosa Ibarra",
+      "type": "cleaner",
+      "phone": "+15415550101",
+      "email": "rosa.ibarra.cleaning@example.com",
+      "defaultRateCents": 11000
+    },
+    {
+      "name": "Example Handyman — Cliff Nakamura",
+      "type": "maintenance",
+      "phone": "+15415550188",
+      "email": "cliff@nakamura-repairs.example.com",
+      "defaultRateCents": 9000
+    }
+  ]
+}
