@@ -28,6 +28,10 @@ import { loadEnvConfig } from "@next/env";
 import { inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+// Driver-free (portfolio/schema imports only the schema barrel, not lib/db), so
+// this validation suite runs offline regardless of DATABASE_URL.
+import { portfolioFileSchema as portfolioFileSchemaStatic } from "@/lib/portfolio/schema";
+
 // vitest sets NODE_ENV=test and @next/env skips `.env.local` in test mode — but
 // this suite hits the same dev Neon branch the app and seed script use, so load
 // env the way they do (development mode), then restore NODE_ENV.
@@ -197,4 +201,91 @@ describeDb("portfolio importer (D2)", () => {
     },
     DB_TEST_TIMEOUT_MS,
   );
+
+  it(
+    "persists each unit's typed rate collection (both-rate + monthly-only)",
+    async () => {
+      const idByLabel = (label: string) =>
+        firstResult.units.find((u) => u.label === label)?.id;
+      const houseId = idByLabel("Whole House");
+      const aduId = idByLabel("Garden ADU");
+      expect(houseId, "example world must contain the Whole House unit").toBeDefined();
+      expect(aduId, "example world must contain the Garden ADU unit").toBeDefined();
+
+      const rows = await db
+        .select()
+        .from(dbSchema.units)
+        .where(inArray(dbSchema.units.id, [houseId!, aduId!]));
+      const ratesById = new Map(rows.map((row) => [row.id, row.rates]));
+
+      // Whole House lists BOTH per_night and per_month.
+      const houseRates = ratesById.get(houseId!) ?? [];
+      expect(houseRates).toHaveLength(2);
+      expect(new Set(houseRates.map((r) => r.rateType))).toEqual(
+        new Set(["per_night", "per_month"]),
+      );
+
+      // Garden ADU is monthly-only.
+      const aduRates = ratesById.get(aduId!) ?? [];
+      expect(aduRates).toHaveLength(1);
+      expect(aduRates[0]?.rateType).toBe("per_month");
+    },
+    DB_TEST_TIMEOUT_MS,
+  );
+});
+
+describe("portfolio schema — typed rates (offline)", () => {
+  // A minimal, otherwise-valid file whose one unit's rates are supplied per case.
+  const fileWithRates = (rates: unknown) => ({
+    properties: [
+      {
+        ref: "p1",
+        name: "P1",
+        address: "1 Test St",
+        units: [
+          {
+            ref: "u1",
+            label: "U1",
+            unitType: "whole_property",
+            maxGuests: 2,
+            rates,
+          },
+        ],
+      },
+    ],
+  });
+
+  it("accepts a unit that lists both a per_night and a per_month rate", () => {
+    const parsed = portfolioFileSchemaStatic.safeParse(
+      fileWithRates([
+        { rateType: "per_night", amountCents: 27500 },
+        { rateType: "per_month", amountCents: 720000 },
+      ]),
+    );
+    expect(parsed.success).toBe(true);
+  });
+
+  it("rejects a unit listing the same rate type twice", () => {
+    const parsed = portfolioFileSchemaStatic.safeParse(
+      fileWithRates([
+        { rateType: "per_night", amountCents: 10000 },
+        { rateType: "per_night", amountCents: 12000 },
+      ]),
+    );
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(
+        parsed.error.issues.some((issue) =>
+          issue.message.includes("duplicate rate type"),
+        ),
+        "the duplicate rate-type issue must be surfaced",
+      ).toBe(true);
+    }
+  });
+
+  it("rejects a unit with no rates at all (import requires at least one)", () => {
+    expect(portfolioFileSchemaStatic.safeParse(fileWithRates([])).success).toBe(
+      false,
+    );
+  });
 });

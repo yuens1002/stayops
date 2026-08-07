@@ -17,6 +17,7 @@ import type {
   WorkOrderChecklistProps,
   WorkOrderType,
 } from "@/lib/a2ui/catalog";
+import type { UnitRate } from "@/lib/db/schema";
 
 /** The month the timeline and page copy are anchored to. */
 export const DEMO_MONTH = "2026-08" as const;
@@ -61,8 +62,12 @@ export type OwnerProperty = {
   features: readonly string[];
   /** Included amenities ("Fast wifi", "Full kitchen"). */
   amenities: readonly string[];
-  /** Lowest nightly rate across the property's units. */
-  fromNightlyRateCents: number;
+  /**
+   * The rate to headline in the "from $X" summary — the cheapest unit's
+   * {@link import("@/lib/format").primaryRate} across the property (per_night
+   * preferred). `null` when no unit is priced yet, so the card omits the line.
+   */
+  fromRate: UnitRate | null;
   /**
    * The next UPCOMING calendar event — rendered under an explicit "Next" label.
    * OPTIONAL: a just-imported portfolio has units but no bookings yet, so a

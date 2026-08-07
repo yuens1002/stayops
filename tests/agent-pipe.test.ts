@@ -515,7 +515,7 @@ describeDb("agent pipe (D12, AC-FN-9 / AC-TST-3)", () => {
         propertyId: property.id,
         label: "Unit A",
         unitType: "whole_property",
-        baseNightlyRateCents: 12_000,
+        rates: [{ rateType: "per_night", amountCents: 12_000 }],
         maxGuests: 4,
         wifiNetwork: "StayOps-Guest",
         wifiPassword: "s3cret-wifi",
@@ -641,7 +641,7 @@ describeDb("agent pipe (D12, AC-FN-9 / AC-TST-3)", () => {
         propertyId: property.id,
         label: "Unit G",
         unitType: "whole_property",
-        baseNightlyRateCents: 9_000,
+        rates: [{ rateType: "per_night", amountCents: 9_000 }],
         maxGuests: 2,
       });
       // A template with one prescribed step that REQUIRES a photo.

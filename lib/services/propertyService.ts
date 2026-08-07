@@ -17,7 +17,13 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/lib/db";
-import { properties, units, unitStatusEnum, unitTypeEnum } from "@/lib/db/schema";
+import {
+  properties,
+  rateTypeEnum,
+  units,
+  unitStatusEnum,
+  unitTypeEnum,
+} from "@/lib/db/schema";
 
 // ---------------------------------------------------------------------------
 // Row types (derived from the frozen schema — never hand-duplicated)
@@ -47,7 +53,34 @@ export const createUnitInputSchema = z.strictObject({
   propertyId: z.uuid(),
   label: z.string().trim().min(1),
   unitType: z.enum(unitTypeEnum.enumValues),
-  baseNightlyRateCents: z.int().nonnegative(),
+  // Typed rate collection (per_night and/or per_month). OPTIONAL, not
+  // defaulted: the DB column default ([]) covers an omitted rates on create,
+  // and — crucially — leaving it `undefined` means the partial() update schema
+  // ignores an absent `rates` instead of clobbering the stored collection with
+  // []. The same rate type may not appear twice. `.optional()` is outermost so
+  // the refine never runs against `undefined`.
+  rates: z
+    .array(
+      z.object({
+        rateType: z.enum(rateTypeEnum.enumValues),
+        amountCents: z.int().nonnegative(),
+      }),
+    )
+    .superRefine((rates, ctx) => {
+      const seen = new Set<string>();
+      rates.forEach((rate, i) => {
+        if (seen.has(rate.rateType)) {
+          ctx.addIssue({
+            code: "custom",
+            message: `duplicate rate type "${rate.rateType}"`,
+            path: [i, "rateType"],
+          });
+        } else {
+          seen.add(rate.rateType);
+        }
+      });
+    })
+    .optional(),
   maxGuests: z.int().positive(),
   status: z.enum(unitStatusEnum.enumValues).optional(),
   // Nullable copy fields: omit to leave unset, null to clear (on update).

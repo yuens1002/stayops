@@ -20,7 +20,12 @@
  */
 import { z } from "zod";
 
-import { calendarPlatformEnum, contactTypeEnum, unitTypeEnum } from "@/lib/db/schema";
+import {
+  calendarPlatformEnum,
+  contactTypeEnum,
+  rateTypeEnum,
+  unitTypeEnum,
+} from "@/lib/db/schema";
 
 // A stable slug identifying an entity within the file (not persisted).
 const refSchema = z.string().trim().min(1);
@@ -32,7 +37,17 @@ export const portfolioUnitSchema = z.object({
   bedrooms: z.int().nonnegative().optional(),
   bathrooms: z.int().nonnegative().optional(),
   maxGuests: z.int().positive(),
-  baseNightlyRateCents: z.int().nonnegative(),
+  // Typed rate collection: a unit may be listed per_night, per_month, or both.
+  // At least one rate is required on import; the per-unit uniqueness of rate
+  // types is enforced in the file superRefine below.
+  rates: z
+    .array(
+      z.object({
+        rateType: z.enum(rateTypeEnum.enumValues),
+        amountCents: z.int().nonnegative(),
+      }),
+    )
+    .min(1),
   description: z.string().trim().min(1).optional(),
   features: z.array(z.string().trim().min(1)).optional(),
   amenities: z.array(z.string().trim().min(1)).optional(),
@@ -119,6 +134,21 @@ export const portfolioFileSchema = z
         } else {
           seenLabels.add(unit.label);
         }
+
+        // A unit may list per_night and per_month, but never the same rate
+        // type twice — two entries would silently collide on one price.
+        const seenRateTypes = new Set<string>();
+        unit.rates.forEach((rate, ri) => {
+          if (seenRateTypes.has(rate.rateType)) {
+            ctx.addIssue({
+              code: "custom",
+              message: `duplicate rate type "${rate.rateType}" for unit "${unit.label}"`,
+              path: ["properties", pi, "units", ui, "rates", ri, "rateType"],
+            });
+          } else {
+            seenRateTypes.add(rate.rateType);
+          }
+        });
       });
     });
 

@@ -29,7 +29,13 @@ import type {
 } from "@/components/a2ui/owner-chrome/fixtures";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatBedBath, formatMoney, formatShortDate } from "@/lib/format";
+import type { UnitRate } from "@/lib/db/schema";
+import {
+  formatBedBath,
+  formatRate,
+  formatShortDate,
+  primaryRate,
+} from "@/lib/format";
 import { listBookingsInRange } from "@/lib/services/bookingService";
 import {
   listProperties,
@@ -104,9 +110,16 @@ function PropertyCard({ property }: { property: OwnerProperty }) {
         <ChipSection label="Amenities" items={property.amenities} />
 
         <div className="flex items-center justify-between gap-3 border-t border-divider pt-3">
+          {/* Rendered from the typed rate (per_night or per_month); omitted
+              when no unit is priced yet — a unit may carry zero rates. */}
           <span className="text-sm">
-            from {formatMoney(property.fromNightlyRateCents)}
-            <span className="text-muted-foreground"> / night</span>
+            {property.fromRate ? (
+              <>
+                from <span>{formatRate(property.fromRate)}</span>
+              </>
+            ) : (
+              <span className="text-muted-foreground">No rate set</span>
+            )}
           </span>
           {/* Explicit "Next" label so the value cannot be misread as last
               activity (Design Pass D3). Omitted when nothing is scheduled — a
@@ -208,7 +221,18 @@ export default async function PropertiesPage() {
       bathrooms: propertyUnits.reduce((sum, u) => sum + (u.bathrooms ?? 0), 0),
       sleeps: propertyUnits.reduce((sum, u) => sum + u.maxGuests, 0),
     };
-    const rates = propertyUnits.map((u) => u.baseNightlyRateCents);
+    // Headline "from" rate: the cheapest unit's primary rate across the
+    // property. primaryRate prefers per_night, so a mixed portfolio naturally
+    // headlines its nightly price; a property with no priced unit has none.
+    const primaryRates = propertyUnits
+      .map((u) => primaryRate(u.rates))
+      .filter((rate): rate is UnitRate => rate !== null);
+    const fromRate =
+      primaryRates.length > 0
+        ? primaryRates.reduce((cheapest, rate) =>
+            rate.amountCents < cheapest.amountCents ? rate : cheapest,
+          )
+        : null;
 
     return {
       id: property.id,
@@ -223,7 +247,7 @@ export default async function PropertiesPage() {
         "",
       features: dedupe(propertyUnits.flatMap((u) => u.features)),
       amenities: dedupe(propertyUnits.flatMap((u) => u.amenities)),
-      fromNightlyRateCents: rates.length > 0 ? Math.min(...rates) : 0,
+      fromRate,
       nextEvent: nextEventFor(unitIds, upcomingBookings, upcomingTurnovers, now),
     };
   });

@@ -91,7 +91,7 @@ function unitColumnValues(unit: PortfolioUnit) {
   return {
     label: unit.label,
     unitType: unit.unitType,
-    baseNightlyRateCents: unit.baseNightlyRateCents,
+    rates: unit.rates,
     maxGuests: unit.maxGuests,
     description: unit.description ?? null,
     features: unit.features ?? [],
