@@ -28,6 +28,12 @@
  * `createdAt`, `propertyId` (units don't move), or `status` (owner's
  * active/inactive toggle is not the importer's to clobber). The feed UPDATE set
  * never touches `lastSyncedAt`/`lastHash` — that is the sync cron's state.
+ *
+ * Listing photos are rehosted from the file's source `photoUrls` into Vercel
+ * Blob exactly once (see the unit loop + lib/portfolio/rehostPhotos.ts): a unit
+ * that already has non-empty `photos` is left untouched, so re-imports never
+ * duplicate Blob objects. When no rehost happens the `photos` column is omitted
+ * from the write, preserving any existing value.
  */
 import { eq } from "drizzle-orm";
 
@@ -45,6 +51,9 @@ import {
 } from "@/lib/services/contactService";
 import { listProperties, listUnits } from "@/lib/services/propertyService";
 
+import type { UnitPhoto } from "@/lib/db/schema";
+
+import { rehostPhotos } from "./rehostPhotos";
 import { portfolioFileSchema, type PortfolioUnit } from "./schema";
 
 type CalendarPlatform = (typeof calendarPlatformEnum.enumValues)[number];
@@ -192,14 +201,38 @@ export async function importPortfolio(
     );
 
     for (const unit of property.units) {
-      const columnValues = unitColumnValues(unit);
       const existingUnit = unitByLabel.get(unit.label);
+
+      // Listing photos: rehost the file's SOURCE image URLs into our Blob store
+      // ONCE. Skip if this unit row already carries photos (a re-import must not
+      // duplicate Blob objects). Note the emergent retry path: a unit first
+      // imported before BLOB_READ_WRITE_TOKEN was provisioned persists `[]`, so
+      // empty != non-empty and a later re-import DOES rehost — intended, do not
+      // "fix". `rehostedPhotos` stays undefined when we don't rehost, so `photos`
+      // is omitted from the write below and any existing value is preserved.
+      let rehostedPhotos: UnitPhoto[] | undefined;
+      if (unit.photoUrls && unit.photoUrls.length > 0) {
+        if (existingUnit && existingUnit.photos.length > 0) {
+          console.log(
+            `[importPortfolio] unit "${unit.label}" already has ` +
+              `${existingUnit.photos.length} photo(s); skipping rehost.`,
+          );
+        } else {
+          rehostedPhotos = await rehostPhotos(unit.photoUrls, unit.ref);
+        }
+      }
+
+      const columnValues = unitColumnValues(unit);
+      const writeValues =
+        rehostedPhotos !== undefined
+          ? { ...columnValues, photos: rehostedPhotos }
+          : columnValues;
 
       let unitId: string;
       if (existingUnit) {
         const [row] = await db
           .update(units)
-          .set(columnValues)
+          .set(writeValues)
           .where(eq(units.id, existingUnit.id))
           .returning({ id: units.id });
         unitId = row.id;
@@ -213,7 +246,7 @@ export async function importPortfolio(
       } else {
         const [row] = await db
           .insert(units)
-          .values({ propertyId, ...columnValues })
+          .values({ propertyId, ...writeValues })
           .returning({ id: units.id });
         unitId = row.id;
         result.units.push({

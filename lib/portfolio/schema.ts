@@ -51,6 +51,10 @@ export const portfolioUnitSchema = z.object({
   description: z.string().trim().min(1).optional(),
   features: z.array(z.string().trim().min(1)).optional(),
   amenities: z.array(z.string().trim().min(1)).optional(),
+  // SOURCE image URLs to rehost into Vercel Blob at import time. Distinct from
+  // the DB `photos` field (units.photos), which holds the StayOps-owned Blob
+  // URLs the importer produces from these — see lib/portfolio/rehostPhotos.ts.
+  photoUrls: z.array(z.url()).optional(),
   wifiNetwork: z.string().trim().min(1).optional(),
   wifiPassword: z.string().trim().min(1).optional(),
   doorCode: z.string().trim().min(1).optional(),

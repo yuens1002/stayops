@@ -246,6 +246,24 @@ describe("typed-rate schema amendment", () => {
 });
 
 // ---------------------------------------------------------------------------
+// Amendment 2026-08-09 — a unit carries a JSONB listing-photo collection of
+// StayOps-owned Vercel Blob URLs (the importer rehosts source image URLs at
+// import time). Pins the new `photos` column.
+// ---------------------------------------------------------------------------
+
+describe("unit-photos schema amendment", () => {
+  it("units carry the photos column", () => {
+    const dbColumnNames = Object.values(getTableColumns(units)).map(
+      (column) => column.name,
+    );
+    expect(
+      dbColumnNames,
+      "units must define the JSONB 'photos' column",
+    ).toContain("photos");
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Amendment 2026-08-03 (Iteration 3) — message lifecycle + read state + the
 // thread-summary cache. Pins the new columns and the two new tables.
 // ---------------------------------------------------------------------------

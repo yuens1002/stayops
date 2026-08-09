@@ -35,6 +35,17 @@ export type UnitRate = {
   amountCents: number;
 };
 
+/**
+ * One listing photo for a unit. `url` is a StayOps-owned Vercel Blob URL (the
+ * portfolio importer rehosts source image URLs into our Blob store at import
+ * time — see lib/portfolio/rehostPhotos.ts — so the DB never depends on a
+ * third-party host staying up). `alt` is optional caption/accessibility text.
+ * Embedded as an owned JSONB collection on the unit (amendment 2026-08-09),
+ * mirroring {@link UnitRate}: photos are always read with the unit. This type is
+ * the single source of truth for the photo shape across the app.
+ */
+export type UnitPhoto = { url: string; alt?: string };
+
 // Owner spec §4 portfolio list: status pill Active/Inactive.
 export const unitStatusEnum = pgEnum("unit_status", ["active", "inactive"]);
 
@@ -62,6 +73,10 @@ export const units = pgTable(
   // 2026-08-07, replaces the single nightly-rate integer). At most one entry
   // per rate type; may be empty for a not-yet-priced unit.
   rates: jsonb("rates").$type<UnitRate[]>().notNull().default([]),
+  // Listing photos (amendment 2026-08-09). Each url is a StayOps-owned Vercel
+  // Blob URL the importer rehosts from source image URLs; may be empty for a
+  // not-yet-photographed unit. Display UI (gallery/hero) is a separate task.
+  photos: jsonb("photos").$type<UnitPhoto[]>().notNull().default([]),
   maxGuests: integer("max_guests").notNull(),
   // Space detail for the guest ReservationDetailCard + owner property card
   // (2A design review, contract amendment 2026-07-28). description is prose;
