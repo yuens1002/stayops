@@ -55,6 +55,12 @@ export const portfolioUnitSchema = z.object({
   // the DB `photos` field (units.photos), which holds the StayOps-owned Blob
   // URLs the importer produces from these — see lib/portfolio/rehostPhotos.ts.
   photoUrls: z.array(z.url()).optional(),
+  // A LOCAL directory (relative to data/property-images/) of source photos to
+  // rehost. Each image is content-hashed and uploaded once, so a photo shared
+  // across units (a whole-house shot copied into several room folders) is stored
+  // in Blob a single time and referenced by every unit. Takes precedence over
+  // photoUrls when both are present.
+  photoDir: z.string().trim().min(1).optional(),
   wifiNetwork: z.string().trim().min(1).optional(),
   wifiPassword: z.string().trim().min(1).optional(),
   doorCode: z.string().trim().min(1).optional(),

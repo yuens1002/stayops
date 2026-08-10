@@ -10,10 +10,14 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { putMock } = vi.hoisted(() => ({ putMock: vi.fn() }));
+const { putMock, readFileMock } = vi.hoisted(() => ({
+  putMock: vi.fn(),
+  readFileMock: vi.fn(),
+}));
 vi.mock("@vercel/blob", () => ({ put: putMock }));
+vi.mock("node:fs/promises", () => ({ readFile: readFileMock }));
 
-import { rehostPhotos } from "@/lib/portfolio/rehostPhotos";
+import { rehostLocalPhotos, rehostPhotos } from "@/lib/portfolio/rehostPhotos";
 
 const TOKEN_KEY = "BLOB_READ_WRITE_TOKEN";
 const SOURCE_URLS = [
@@ -26,6 +30,7 @@ let savedToken: string | undefined;
 beforeEach(() => {
   savedToken = process.env[TOKEN_KEY];
   putMock.mockReset();
+  readFileMock.mockReset();
   vi.unstubAllGlobals();
 });
 
@@ -107,5 +112,62 @@ describe("rehostPhotos", () => {
     // Only the reachable photo is rehosted; the 404 is skipped, not thrown.
     expect(result).toHaveLength(1);
     expect(putMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("rehostLocalPhotos (content-addressed dedup)", () => {
+  const asBlobUrl = async (pathname: string) => ({
+    url: `https://blob.example.com/${pathname}`,
+  });
+
+  it("returns [] and never reads/uploads when the token is unset", async () => {
+    delete process.env[TOKEN_KEY];
+    const result = await rehostLocalPhotos(["/p/a.jpg"], new Map());
+    expect(result).toEqual([]);
+    expect(putMock).not.toHaveBeenCalled();
+    expect(readFileMock).not.toHaveBeenCalled();
+  });
+
+  it("uploads each unique image once under a content-addressed public key", async () => {
+    process.env[TOKEN_KEY] = "vercel_blob_rw_test_token";
+    readFileMock.mockImplementation(async (p: string) =>
+      Buffer.from(p.endsWith("b.avif") ? "bee-bytes" : "aaa-bytes"),
+    );
+    putMock.mockImplementation(asBlobUrl);
+
+    const result = await rehostLocalPhotos(["/p/a.avif", "/p/b.avif"], new Map());
+
+    expect(result).toHaveLength(2);
+    expect(putMock).toHaveBeenCalledTimes(2);
+    // key is unit-photos/<sha256>.<ext>, uploaded public
+    const [pathname, , options] = putMock.mock.calls[0];
+    expect(pathname).toMatch(/^unit-photos\/[a-f0-9]{64}\.avif$/);
+    expect(options).toMatchObject({ access: "public", contentType: "image/avif" });
+  });
+
+  it("skips a byte-identical copy within one folder (no second upload)", async () => {
+    process.env[TOKEN_KEY] = "vercel_blob_rw_test_token";
+    readFileMock.mockImplementation(async () => Buffer.from("identical"));
+    putMock.mockImplementation(asBlobUrl);
+
+    const result = await rehostLocalPhotos(["/p/a.jpg", "/p/copy-of-a.jpg"], new Map());
+
+    expect(result).toHaveLength(1); // the duplicate is not listed twice
+    expect(putMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("dedupes a photo shared across units via the caller-owned cache", async () => {
+    process.env[TOKEN_KEY] = "vercel_blob_rw_test_token";
+    readFileMock.mockImplementation(async () => Buffer.from("shared-across-units"));
+    putMock.mockImplementation(asBlobUrl);
+
+    const cache = new Map<string, string>();
+    const a = await rehostLocalPhotos(["/unitA/x.jpg"], cache);
+    const b = await rehostLocalPhotos(["/unitB/x.jpg"], cache);
+
+    // Same content in two units → one Blob object, both point at the same URL.
+    expect(putMock).toHaveBeenCalledTimes(1);
+    expect(a[0].url).toBe(b[0].url);
+    expect(cache.size).toBe(1);
   });
 });

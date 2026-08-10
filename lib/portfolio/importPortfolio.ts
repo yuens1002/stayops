@@ -35,6 +35,9 @@
  * duplicate Blob objects. When no rehost happens the `photos` column is omitted
  * from the write, preserving any existing value.
  */
+import { readdirSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { eq } from "drizzle-orm";
 
 import { db } from "@/lib/db";
@@ -53,11 +56,33 @@ import { listProperties, listUnits } from "@/lib/services/propertyService";
 
 import type { UnitPhoto } from "@/lib/db/schema";
 
-import { rehostPhotos } from "./rehostPhotos";
+import { rehostLocalPhotos, rehostPhotos } from "./rehostPhotos";
 import { portfolioFileSchema, type PortfolioUnit } from "./schema";
 
 type CalendarPlatform = (typeof calendarPlatformEnum.enumValues)[number];
 type UpsertAction = "created" | "updated";
+
+/** Root for a unit's `photoDir` (relative). The owner drops per-unit photo
+ *  folders here; the importer content-hashes + dedupes them into Blob. */
+const PORTFOLIO_IMAGES_ROOT = resolve(process.cwd(), "data/property-images");
+
+const IMAGE_EXTENSIONS = new Set([".avif", ".jpg", ".jpeg", ".png", ".webp", ".gif"]);
+
+/** Absolute paths of the image files directly in `dir` (non-recursive, sorted
+ *  for stable order). A missing directory warns and yields no files. */
+function listImageFiles(dir: string): string[] {
+  let entries: string[];
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    console.warn(`[importPortfolio] photoDir "${dir}" not found; no photos imported.`);
+    return [];
+  }
+  return entries
+    .filter((name) => IMAGE_EXTENSIONS.has(name.slice(name.lastIndexOf(".")).toLowerCase()))
+    .sort()
+    .map((name) => resolve(dir, name));
+}
 
 export interface PortfolioImportResult {
   properties: Array<{
@@ -156,6 +181,11 @@ export async function importPortfolio(
     contacts: [],
   };
 
+  // Run-scoped content-hash → Blob-URL cache. Spans every unit so a photo shared
+  // across units (a whole-house shot duplicated into several room folders) is
+  // uploaded exactly once and referenced by each unit that includes it.
+  const photoCache = new Map<string, string>();
+
   const propertyByName = new Map(
     (await listProperties()).map((property) => [property.name, property]),
   );
@@ -211,13 +241,19 @@ export async function importPortfolio(
       // "fix". `rehostedPhotos` stays undefined when we don't rehost, so `photos`
       // is omitted from the write below and any existing value is preserved.
       let rehostedPhotos: UnitPhoto[] | undefined;
-      if (unit.photoUrls && unit.photoUrls.length > 0) {
+      const hasPhotoSource =
+        Boolean(unit.photoDir) || (unit.photoUrls?.length ?? 0) > 0;
+      if (hasPhotoSource) {
         if (existingUnit && existingUnit.photos.length > 0) {
           console.log(
             `[importPortfolio] unit "${unit.label}" already has ` +
               `${existingUnit.photos.length} photo(s); skipping rehost.`,
           );
-        } else {
+        } else if (unit.photoDir) {
+          // Local folder: content-hash + dedupe across units (photoDir wins).
+          const files = listImageFiles(resolve(PORTFOLIO_IMAGES_ROOT, unit.photoDir));
+          rehostedPhotos = await rehostLocalPhotos(files, photoCache);
+        } else if (unit.photoUrls) {
           rehostedPhotos = await rehostPhotos(unit.photoUrls, unit.ref);
         }
       }

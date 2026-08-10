@@ -45,3 +45,5 @@ launch-drafts/
 # Owner's real portfolio import (contains live feed URLs / access info).
 # data/portfolio.example.json (the committed test world) is NOT ignored.
 data/portfolio.json
+.firecrawl/
+data/property-images/

@@ -12,12 +12,26 @@
  * try/catch (skip + warn on failure). If the Blob token is not provisioned the
  * whole step is a no-op ([] + warn) — import still succeeds without Blob.
  */
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { basename, extname } from "node:path";
+
 import { put } from "@vercel/blob";
 
 import type { UnitPhoto } from "@/lib/db/schema";
 
 /** Blob key prefix; groups rehosted listing photos under one folder. */
 const REHOST_PATH_PREFIX = "unit-photos";
+
+/** contentType by image extension for local-file rehosting. */
+const CONTENT_TYPE_BY_EXT: Record<string, string> = {
+  ".avif": "image/avif",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+};
 
 /**
  * Filename characters kept verbatim in a blob key. Duplicated (not imported)
@@ -99,6 +113,62 @@ export async function rehostPhotos(
       photos.push({ url: stored.url });
     } catch (error) {
       console.warn(`[rehostPhotos] failed to rehost ${sourceUrl}; skipping.`, error);
+    }
+  }
+
+  return photos;
+}
+
+/**
+ * Rehost LOCAL image files into Vercel Blob, content-addressed and deduplicated.
+ *
+ * Each file's bytes are SHA-256 hashed and stored at `unit-photos/<hash>.<ext>`
+ * (no random suffix), so identical content maps to one Blob object no matter how
+ * many unit folders contain a copy — the owner's photo set duplicates a shared
+ * shot across every room that shows it, and this collapses those to a single
+ * upload + a shared URL. `cache` is a caller-owned hash→URL map spanning the
+ * whole import run, so a shared photo uploads exactly once across all units.
+ *
+ * Returns `[]` (and warns) when `BLOB_READ_WRITE_TOKEN` is unset. Best-effort:
+ * an unreadable/failed file is skipped, not fatal.
+ */
+export async function rehostLocalPhotos(
+  files: string[],
+  cache: Map<string, string>,
+): Promise<UnitPhoto[]> {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    console.warn(
+      `[rehostLocalPhotos] BLOB_READ_WRITE_TOKEN is unset; skipping ` +
+        `${files.length} local photo(s) (import continues).`,
+    );
+    return [];
+  }
+
+  const photos: UnitPhoto[] = [];
+  const seenInThisUnit = new Set<string>();
+
+  for (const file of files) {
+    try {
+      const bytes = await readFile(file);
+      const hash = createHash("sha256").update(bytes).digest("hex");
+      if (seenInThisUnit.has(hash)) continue; // same content twice in one folder
+      seenInThisUnit.add(hash);
+
+      let url = cache.get(hash);
+      if (!url) {
+        const ext = extname(file).toLowerCase();
+        const pathname = `${REHOST_PATH_PREFIX}/${hash}${ext}`;
+        const stored = await put(pathname, bytes, {
+          access: "public",
+          contentType: CONTENT_TYPE_BY_EXT[ext],
+          addRandomSuffix: false,
+        });
+        url = stored.url;
+        cache.set(hash, url);
+      }
+      photos.push({ url, alt: basename(file) });
+    } catch (error) {
+      console.warn(`[rehostLocalPhotos] failed to rehost ${file}; skipping.`, error);
     }
   }
 
