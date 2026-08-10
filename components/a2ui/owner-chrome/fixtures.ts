@@ -17,7 +17,8 @@ import type {
   WorkOrderChecklistProps,
   WorkOrderType,
 } from "@/lib/a2ui/catalog";
-import type { UnitRate } from "@/lib/db/schema";
+import type { UnitPhoto, UnitRate } from "@/lib/db/schema";
+import type { Unit } from "@/lib/services/propertyService";
 
 /** The month the timeline and page copy are anchored to. */
 export const DEMO_MONTH = "2026-08" as const;
@@ -27,6 +28,19 @@ export const DEMO_MONTH = "2026-08" as const;
 // ---------------------------------------------------------------------------
 
 export type PropertyStatus = "active" | "inactive";
+
+/**
+ * Unit type → owner-facing label. Single source for the two places the owner
+ * surface names a unit's type: the Properties list card's type summary (a
+ * single-unit property names its type) and the property-detail `OwnerUnitCard`
+ * badge overlay.
+ */
+export const UNIT_TYPE_LABELS: Record<Unit["unitType"], string> = {
+  whole_property: "Whole home",
+  adu: "ADU",
+  private_room: "Private room",
+  shared_room: "Shared room",
+};
 
 /** One "next event" chip on a property row (checkout / check-in / turnover). */
 export type PropertyNextEvent = {
@@ -56,12 +70,12 @@ export type OwnerProperty = {
   typeSummary: string;
   /** Bed/bath/sleeps config (§5.1). */
   config: PropertyConfig;
-  /** Listing prose — the description the card renders under the config line. */
-  description: string;
-  /** Standout property features ("Private hot tub", "Waterfront"). */
-  features: readonly string[];
-  /** Included amenities ("Fast wifi", "Full kitchen"). */
-  amenities: readonly string[];
+  /**
+   * Card hero — the property's first unit's first photo. `properties` has no
+   * photos column, so the hero is derived from a unit; `undefined` when no unit
+   * carries a photo yet, so the card renders a muted frame instead.
+   */
+  heroPhoto?: UnitPhoto;
   /**
    * The rate to headline in the "from $X" summary — the cheapest unit's
    * {@link import("@/lib/format").primaryRate} across the property (per_night
