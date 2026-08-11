@@ -252,7 +252,11 @@ async function main() {
         propertyId: ID.propertyCedarRidge,
         label: "Main Cabin",
         unitType: "whole_property",
-        baseNightlyRateCents: 28900,
+        // Offered BOTH nightly and monthly (exercises the mixed-rate path).
+        rates: [
+          { rateType: "per_night", amountCents: 28900 },
+          { rateType: "per_month", amountCents: 780000 },
+        ],
         maxGuests: 6,
         description:
           "A cedar-timber cabin backing onto national forest — a vaulted great room with a wood-burning fireplace, a wraparound deck, and a private hot tub under the pines.",
@@ -283,7 +287,8 @@ async function main() {
         propertyId: ID.propertyCedarRidge,
         label: "Creekside ADU",
         unitType: "adu",
-        baseNightlyRateCents: 16500,
+        // Monthly-only (exercises the per_month-only path).
+        rates: [{ rateType: "per_month", amountCents: 420000 }],
         maxGuests: 3,
         description:
           "A tucked-away creekside studio with its own entrance — a full kitchenette, a queen bed, and a small deck right over the water.",
@@ -306,7 +311,8 @@ async function main() {
         propertyId: ID.propertyHarborview,
         label: "Bungalow",
         unitType: "whole_property",
-        baseNightlyRateCents: 21900,
+        // Nightly-only (exercises the per_night-only path).
+        rates: [{ rateType: "per_night", amountCents: 21900 }],
         maxGuests: 4,
         description:
           "A restored waterfront bungalow a block from the ferry — a bright sunroom, a garden patio, and kayaks in the shed for paddling the bay.",

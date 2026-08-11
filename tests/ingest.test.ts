@@ -128,7 +128,7 @@ describeDb("ingestion engines (D11)", () => {
         propertyId,
         label: `D11 Test Unit ${randomUUID()}`,
         unitType: "whole_property",
-        baseNightlyRateCents: 15_000,
+        rates: [{ rateType: "per_night", amountCents: 15_000 }],
         maxGuests: 4,
       })
       .returning();

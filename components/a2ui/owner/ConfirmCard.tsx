@@ -139,10 +139,18 @@ export function ConfirmCard({
         // `inert` (React 19) removes the whole footer from the a11y/interaction
         // tree; `disabled` on each button is the assertable jsdom signal.
         <CardFooter className="gap-2" inert={actionsInert}>
-          <Button className="flex-1" disabled={actionsInert}>
+          <Button
+            className="flex-1"
+            disabled={actionsInert}
+            data-confirm-action="confirm"
+          >
             {confirmLabel}
           </Button>
-          <Button variant="secondary" disabled={actionsInert}>
+          <Button
+            variant="secondary"
+            disabled={actionsInert}
+            data-confirm-action="cancel"
+          >
             {cancelLabel ?? "Cancel"}
           </Button>
         </CardFooter>

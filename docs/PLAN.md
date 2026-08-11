@@ -57,7 +57,7 @@ Two shells, same pattern as the original plan: `(public)` (guest + contractor, t
 ```
 properties            id, name, address
 units                 id, property_id, label, unit_type(whole_property|adu|private_room|shared_room),
-                      base_nightly_rate_cents, max_guests, house_rules, status,
+                      rates jsonb ({rate_type: per_night|per_month, amount_cents}[]), max_guests, house_rules, status,
                       wifi_network?, wifi_password?, door_code?, house_manual?, cancellation_policy?,
                       ical_export_token unique
                       -- access info (wifi/door code/house manual) renders on the guest concierge but is

@@ -26,6 +26,7 @@
  * backend (M1).
  */
 import type { WorkOrderType } from "@/lib/a2ui/catalog";
+import type { UnitRate } from "@/lib/db/schema";
 
 // ---------------------------------------------------------------------------
 // Shared primitives
@@ -111,6 +112,32 @@ const usd = new Intl.NumberFormat("en-US", {
 /** `110000` → `"$1,100.00"`, `8500` → `"$85.00"` (always shows cents). */
 export function formatMoney(cents: number): string {
   return usd.format(cents / 100);
+}
+
+// ---------------------------------------------------------------------------
+// Unit rates (typed rate collection — a unit may be per_night, per_month, both)
+// ---------------------------------------------------------------------------
+
+/** Rate type → the period suffix rendered after the money value. */
+const RATE_TYPE_SUFFIX: Record<UnitRate["rateType"], string> = {
+  per_night: "/night",
+  per_month: "/month",
+};
+
+/** `{ amountCents: 8000, rateType: "per_night" }` → `"$80.00/night"`. */
+export function formatRate({ amountCents, rateType }: UnitRate): string {
+  return `${formatMoney(amountCents)}${RATE_TYPE_SUFFIX[rateType]}`;
+}
+
+/**
+ * The rate to headline in a "from $X" summary: the per_night rate when the unit
+ * offers one, otherwise the first listed rate. Returns `null` for an unrated
+ * unit (0 rates is legal) so callers can omit the summary rather than crash.
+ */
+export function primaryRate(rates: readonly UnitRate[]): UnitRate | null {
+  return (
+    rates.find((rate) => rate.rateType === "per_night") ?? rates[0] ?? null
+  );
 }
 
 // ---------------------------------------------------------------------------

@@ -37,3 +37,47 @@ Contracts (frozen, post-T1a): `lib/db/schema/*`, `lib/a2ui/protocol.ts`, `lib/a2
 4. `feat(agent): pipe, toolsets, endpoints` (W2/W3)
 5. `test(track-b): service/ingest/pipe suites + eval harness` (W4)
 6. `chore: update verification status`
+
+## D7 golden-path runbook (M1 — live calendar sync)
+
+Proves the two-way sync loop end-to-end and headless (no browser): an imported
+unit's `calendar_feeds` row → sync cron fetches a test `.ics` → `bookings` +
+system auto-turnover work orders → the tokenized export feed re-serves them.
+
+**Test world.** `data/portfolio.example.json`'s two example units point their
+`icalImportUrl` at committed fixture feeds under `public/fixtures/calendar/`
+(`example-airbnb-house.ics`, `example-ff-adu.ics`), served statically by the dev
+server, and declare an explicit `platform` (the local host would otherwise infer
+`other` and be skipped). The third unit keeps an `other`-platform URL to exercise
+the `unsupported_platform` skip. These fixture URLs are baked to
+`http://localhost:3000` — override the port with `CALENDAR_SYNC_BASE_URL` when
+running the proof script (the feed URLs in the JSON must match).
+
+**Run it:**
+
+```
+npm run import -- --file data/portfolio.example.json   # upserts units + feeds
+npm run dev                                             # serves app + fixtures
+npm run golden:calendar-sync                            # trigger + prove (new shell)
+```
+
+`golden:calendar-sync` (`scripts/calendar-sync-golden-path.ts`) GETs the cron
+(`/api/cron/calendar-sync`, sending `Authorization: Bearer $CRON_SECRET` when
+set), then asserts against the DB and the export route: each fixture UID has a
+`confirmed` booking with the right `source`, each has exactly one
+`requested_by=system` cleaning turnover on its checkout day, and the unit's
+`/api/ical/{token}.ics` feed re-parses through node-ical carrying those bookings.
+It exits non-zero on any failed assertion. Assertions check persisted state (not
+the cron's summary counts), so re-runs stay green even when the `last_hash` gate
+short-circuits the second sweep.
+
+**Manual curl alternative** (dev server running; `CRON_SECRET` unset ⇒ open):
+
+```
+curl -s http://localhost:3000/api/cron/calendar-sync | jq
+curl -s http://localhost:3000/api/ical/<unit-ical_export_token>.ics
+```
+
+On a deployed instance the `localhost` fixture URLs are unreachable, so this
+example feed yields a per-feed `reason:"error"` result — non-fatal by design
+(one bad feed never aborts the sweep); real portfolios use real platform URLs.

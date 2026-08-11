@@ -27,6 +27,7 @@ import { AccessInfoBlock } from "./AccessInfoBlock";
 import { CoverPhoto } from "./CoverPhoto";
 import { DetailList, DetailRow } from "./DetailRow";
 import { ExpandableDescription } from "./ExpandableDescription";
+import { PhotoGrid } from "./PhotoGrid";
 import {
   formatBedBath,
   formatDateRange,
@@ -42,28 +43,6 @@ const TAB_TRIGGER_CLASSNAME =
   "h-7 flex-none rounded-4xl border-border px-3 text-xs font-medium data-active:border-transparent data-active:bg-accent-tint data-active:text-accent-strong data-active:shadow-none";
 
 type TabPanel = { value: string; label: string; content: ReactNode };
-
-function PhotoGrid({ photos, alt }: { photos: string[]; alt: string }) {
-  return (
-    <div className="grid grid-cols-3 gap-2">
-      {photos.map((photo, index) => (
-        <div
-          key={photo}
-          className="relative aspect-square overflow-hidden rounded-md bg-muted"
-        >
-          <Image
-            src={photo}
-            alt={`${alt} — photo ${index + 1}`}
-            fill
-            unoptimized
-            sizes="120px"
-            className="object-cover"
-          />
-        </div>
-      ))}
-    </div>
-  );
-}
 
 export function ReservationDetailCard({
   bookingId,

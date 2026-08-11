@@ -13,12 +13,12 @@
  * first-party read-only views (owner spec §5), not agent-streamed surfaces.
  */
 import type {
-  ConfirmCardProps,
   ContractorJobStatus,
-  ToolReceiptProps,
   WorkOrderChecklistProps,
   WorkOrderType,
 } from "@/lib/a2ui/catalog";
+import type { UnitPhoto, UnitRate } from "@/lib/db/schema";
+import type { Unit } from "@/lib/services/propertyService";
 
 /** The month the timeline and page copy are anchored to. */
 export const DEMO_MONTH = "2026-08" as const;
@@ -28,6 +28,19 @@ export const DEMO_MONTH = "2026-08" as const;
 // ---------------------------------------------------------------------------
 
 export type PropertyStatus = "active" | "inactive";
+
+/**
+ * Unit type → owner-facing label. Single source for the two places the owner
+ * surface names a unit's type: the Properties list card's type summary (a
+ * single-unit property names its type) and the property-detail `OwnerUnitCard`
+ * badge overlay.
+ */
+export const UNIT_TYPE_LABELS: Record<Unit["unitType"], string> = {
+  whole_property: "Whole home",
+  adu: "ADU",
+  private_room: "Private room",
+  shared_room: "Shared room",
+};
 
 /** One "next event" chip on a property row (checkout / check-in / turnover). */
 export type PropertyNextEvent = {
@@ -57,59 +70,28 @@ export type OwnerProperty = {
   typeSummary: string;
   /** Bed/bath/sleeps config (§5.1). */
   config: PropertyConfig;
-  /** Listing prose — the description the card renders under the config line. */
-  description: string;
-  /** Standout property features ("Private hot tub", "Waterfront"). */
-  features: readonly string[];
-  /** Included amenities ("Fast wifi", "Full kitchen"). */
-  amenities: readonly string[];
-  /** Lowest nightly rate across the property's units. */
-  fromNightlyRateCents: number;
-  /** The next UPCOMING calendar event — rendered under an explicit "Next" label. */
-  nextEvent: PropertyNextEvent;
+  /**
+   * Card hero — the property's first unit's first photo. `properties` has no
+   * photos column, so the hero is derived from a unit; `undefined` when no unit
+   * carries a photo yet, so the card renders a muted frame instead.
+   */
+  heroPhoto?: UnitPhoto;
+  /**
+   * The rate to headline in the "from $X" summary — the cheapest unit's
+   * {@link import("@/lib/format").primaryRate} across the property (per_night
+   * preferred). `null` when no unit is priced yet, so the card omits the line.
+   */
+  fromRate: UnitRate | null;
+  /**
+   * The next UPCOMING calendar event — rendered under an explicit "Next" label.
+   * OPTIONAL: a just-imported portfolio has units but no bookings yet, so a
+   * property with nothing scheduled ahead simply omits the chip.
+   */
+  nextEvent?: PropertyNextEvent;
 };
 
-export const OWNER_PROPERTIES: readonly OwnerProperty[] = [
-  {
-    id: "5eed0000-0000-4000-8000-000000000001",
-    name: "Cedar Ridge Cabin",
-    status: "active",
-    address: "4180 Timberline Rd, Leavenworth, WA 98826",
-    typeSummary: "Cabin · 2 units",
-    config: { bedrooms: 3, bathrooms: 3, sleeps: 9 },
-    description:
-      "A pair of cedar-clad cabins on five wooded acres above Icicle Creek, ten minutes from downtown Leavenworth. The Main Cabin sleeps six across two bedrooms and a loft; the Creekside ADU is a snug one-bedroom retreat with its own entrance.",
-    features: [
-      "Wood-burning fireplace",
-      "Private hot tub",
-      "Mountain views",
-      "Creek access",
-    ],
-    amenities: [
-      "Fast wifi",
-      "Full kitchen",
-      "Free parking",
-      "Washer & dryer",
-      "EV charger",
-    ],
-    fromNightlyRateCents: 16500,
-    nextEvent: { kind: "checkout", label: "Checkout", date: "2026-08-13" },
-  },
-  {
-    id: "5eed0000-0000-4000-8000-000000000002",
-    name: "Harborview Bungalow",
-    status: "active",
-    address: "212 Bayview Ave, Port Townsend, WA 98368",
-    typeSummary: "Bungalow · Whole home",
-    config: { bedrooms: 2, bathrooms: 1, sleeps: 4 },
-    description:
-      "A restored 1920s waterfront bungalow with wide bay views from the front porch. Walk to the ferry terminal, the Saturday farmers market, and a dozen restaurants in historic downtown Port Townsend.",
-    features: ["Waterfront", "Bay views", "Wraparound porch", "Wood stove"],
-    amenities: ["Fast wifi", "Full kitchen", "Free parking", "Washer & dryer"],
-    fromNightlyRateCents: 21900,
-    nextEvent: { kind: "checkin", label: "Check-in", date: "2026-08-16" },
-  },
-] as const;
+// The owner Properties page reads live data (`propertyService`) as of M1 / D6;
+// the `OwnerProperty` shape above is the view type the page assembles into.
 
 // ---------------------------------------------------------------------------
 // Calendar page (owner spec §5.2 — month timeline grid)
@@ -469,211 +451,9 @@ export type OwnerJob = {
   areas?: WorkOrderChecklistProps["areas"];
 };
 
-// ---------------------------------------------------------------------------
-// Read-only checklist mirrors for the owner Jobs detail (D9)
-// ---------------------------------------------------------------------------
-
-/** Owner-provided reference photos, shared by every turnover mirror. */
-const TURNOVER_EXAMPLE_PHOTOS = {
-  counters:
-    "https://images.stayops.app/templates/turnover/kitchen-counters-example.jpg",
-  bathMirror:
-    "https://images.stayops.app/templates/turnover/bath-mirror-example.jpg",
-} as const;
-
-/** How far along a mirrored turnover checklist is. */
-type TurnoverProgress = "none" | "partial" | "complete";
-
-/**
- * The standard turnover checklist as a read-only mirror at a given progress.
- * One source for every turnover job's detail so a `not_started`, `in_progress`,
- * and a `submitted` job all read as the same checklist at different stages —
- * mirroring what the contractor's `WorkOrderChecklist` would show.
- */
-function turnoverAreas(
-  progress: TurnoverProgress,
-): WorkOrderChecklistProps["areas"] {
-  const complete = progress === "complete";
-  const started = progress !== "none";
-  return [
-    {
-      name: "Kitchen",
-      steps: [
-        {
-          stepId: "step-tc-1",
-          label: "Wipe counters, sink & appliances",
-          completed: started,
-          requiresPhoto: true,
-          requiresNote: false,
-          examplePhotoUrl: TURNOVER_EXAMPLE_PHOTOS.counters,
-          photoUrls: started
-            ? ["https://uploads.stayops.app/turnover/counters-01.jpg"]
-            : [],
-        },
-        {
-          stepId: "step-tc-2",
-          label: "Restock consumables",
-          completed: complete,
-          requiresPhoto: false,
-          requiresNote: false,
-          photoUrls: [],
-          stockItems: ["Soap", "Paper towels", "Trash bags"],
-          stockLevels: complete
-            ? { Soap: "stocked", "Paper towels": "low", "Trash bags": "out" }
-            : started
-              ? { Soap: "stocked" }
-              : {},
-        },
-      ],
-    },
-    {
-      name: "Bath",
-      steps: [
-        {
-          stepId: "step-tc-3",
-          label: "Clean shower, vanity & mirror",
-          completed: complete,
-          requiresPhoto: true,
-          requiresNote: false,
-          examplePhotoUrl: TURNOVER_EXAMPLE_PHOTOS.bathMirror,
-          photoUrls: complete
-            ? ["https://uploads.stayops.app/turnover/bath-01.jpg"]
-            : [],
-        },
-        {
-          stepId: "step-tc-4",
-          label: "Replace towels & strip linens",
-          completed: complete,
-          requiresPhoto: false,
-          requiresNote: true,
-          photoUrls: [],
-          note: complete
-            ? "Left two extra beach towels in the hall closet."
-            : undefined,
-        },
-      ],
-    },
-    {
-      name: "Exterior",
-      steps: [
-        {
-          stepId: "step-tc-5",
-          label: "Sweep porch & restack firewood rack",
-          completed: complete,
-          requiresPhoto: false,
-          requiresNote: false,
-          photoUrls: [],
-        },
-      ],
-    },
-  ];
-}
-
-/** The completed maintenance job's mirror (wo-66). */
-const MAINTENANCE_AREAS: WorkOrderChecklistProps["areas"] = [
-  {
-    name: "Mechanical",
-    steps: [
-      {
-        stepId: "step-mnt-hvac",
-        label: "Replace HVAC filter",
-        completed: true,
-        requiresPhoto: true,
-        requiresNote: false,
-        photoUrls: ["https://uploads.stayops.app/maintenance/hvac-filter.jpg"],
-      },
-      {
-        stepId: "step-mnt-smoke",
-        label: "Test smoke & CO detectors",
-        completed: true,
-        requiresPhoto: false,
-        requiresNote: true,
-        photoUrls: [],
-        note: "Both detectors tested; replaced the 9V in the hallway unit.",
-      },
-    ],
-  },
-];
-
-/** Actionable work orders (§5.3 §1), most recent first. */
-export const OWNER_WORK_ORDERS: readonly OwnerJob[] = [
-  {
-    id: "job-submitted",
-    workOrderId: "wo-64",
-    title: "Turnover",
-    workOrderType: "cleaning",
-    status: "submitted",
-    propertyName: "Cedar Ridge",
-    unitLabel: "Main Cabin",
-    address: "4180 Timberline Rd, Leavenworth, WA 98826",
-    config: "2BR/2BA",
-    guests: 4,
-    contactName: "Marisol Vega",
-    contactRole: "Cleaner",
-    dueBy: "2026-08-13T11:00:00Z",
-    rateCents: 12000,
-    scheduledAt: "2026-08-13T11:00:00Z",
-    submittedAt: "2026-08-13T13:42:00Z",
-    areas: turnoverAreas("complete"),
-  },
-  {
-    id: "job-in-progress",
-    workOrderId: "wo-63",
-    title: "Turnover",
-    workOrderType: "cleaning",
-    status: "in_progress",
-    propertyName: "Cedar Ridge",
-    unitLabel: "Creekside ADU",
-    address: "4180 Timberline Rd, Leavenworth, WA 98826",
-    config: "1BR/1BA",
-    guests: 2,
-    contactName: "Marisol Vega",
-    contactRole: "Cleaner",
-    dueBy: "2026-08-12T11:00:00Z",
-    rateCents: 12000,
-    scheduledAt: "2026-08-12T11:00:00Z",
-    areas: turnoverAreas("partial"),
-  },
-  {
-    id: "job-needs-work",
-    workOrderId: "wo-65",
-    title: "Turnover",
-    workOrderType: "cleaning",
-    status: "needs_work",
-    propertyName: "Harborview",
-    unitLabel: "Bungalow",
-    address: "212 Bayview Ave, Port Townsend, WA 98368",
-    config: "2BR/1BA",
-    guests: 2,
-    contactName: "Marisol Vega",
-    contactRole: "Cleaner",
-    dueBy: "2026-08-09T16:00:00Z",
-    rateCents: 12000,
-    scheduledAt: "2026-08-09T16:00:00Z",
-    submittedAt: "2026-08-09T18:10:00Z",
-    reviewNote:
-      "Second bedroom linens still look slept-in — please re-strip and send a photo.",
-    areas: turnoverAreas("partial"),
-  },
-  {
-    id: "job-not-started",
-    workOrderId: "wo-62",
-    title: "Turnover",
-    workOrderType: "cleaning",
-    status: "not_started",
-    propertyName: "Harborview",
-    unitLabel: "Bungalow",
-    address: "212 Bayview Ave, Port Townsend, WA 98368",
-    config: "2BR/1BA",
-    guests: 3,
-    contactName: "Marisol Vega",
-    contactRole: "Cleaner",
-    dueBy: "2026-08-20T11:00:00Z",
-    rateCents: 12000,
-    scheduledAt: "2026-08-20T11:00:00Z",
-    areas: turnoverAreas("none"),
-  },
-];
+// The owner Jobs page reads live data (`workOrderService` + `getWorkOrderChecklist`)
+// as of M1 / D6; the `OwnerJob` shape above is the view type the page assembles
+// into, and its `areas` mirror is built from the live template steps + completions.
 
 export type OwnerRoutine = {
   id: string;
@@ -685,73 +465,6 @@ export type OwnerRoutine = {
   visitsPlanned: number;
   monthlyCostCents: number;
 };
-
-/** Retainer series (§5.3 §2) — visits log against the series, not work orders. */
-export const OWNER_ROUTINES: readonly OwnerRoutine[] = [
-  {
-    id: "routine-grounds",
-    title: "Hot tub & grounds care",
-    propertyName: "Cedar Ridge",
-    contactName: "Dale Hutchins",
-    cadence: "Monthly retainer",
-    visitsDone: 2,
-    visitsPlanned: 2,
-    monthlyCostCents: 22000,
-  },
-  {
-    id: "routine-landscaping",
-    title: "Landscaping & lawn care",
-    propertyName: "Harborview",
-    contactName: "Dale Hutchins",
-    cadence: "Weekly retainer",
-    visitsDone: 2,
-    visitsPlanned: 4,
-    monthlyCostCents: 16000,
-  },
-];
-
-/** Approved / paid history (§5.3 §3). */
-export const OWNER_COMPLETED_JOBS: readonly OwnerJob[] = [
-  {
-    id: "job-approved",
-    workOrderId: "wo-66",
-    title: "HVAC filter & smoke detectors",
-    workOrderType: "maintenance",
-    status: "approved",
-    propertyName: "Cedar Ridge",
-    unitLabel: "Main Cabin",
-    address: "4180 Timberline Rd, Leavenworth, WA 98826",
-    config: "2BR/2BA",
-    contactName: "Dale Hutchins",
-    contactRole: "Maintenance",
-    dueBy: "2026-08-05T14:00:00Z",
-    rateCents: 9500,
-    scheduledAt: "2026-08-05T14:00:00Z",
-    submittedAt: "2026-08-05T15:20:00Z",
-    approvedAt: "2026-08-05T16:04:00Z",
-    areas: MAINTENANCE_AREAS,
-  },
-  {
-    id: "job-paid",
-    workOrderId: "wo-67",
-    title: "Turnover",
-    workOrderType: "cleaning",
-    status: "paid",
-    propertyName: "Cedar Ridge",
-    unitLabel: "Creekside ADU",
-    address: "4180 Timberline Rd, Leavenworth, WA 98826",
-    config: "1BR/1BA",
-    guests: 1,
-    contactName: "Marisol Vega",
-    contactRole: "Cleaner",
-    dueBy: "2026-07-29T11:00:00Z",
-    rateCents: 12000,
-    scheduledAt: "2026-07-29T11:00:00Z",
-    submittedAt: "2026-07-29T12:35:00Z",
-    approvedAt: "2026-07-29T13:02:00Z",
-    areas: turnoverAreas("complete"),
-  },
-];
 
 // ---------------------------------------------------------------------------
 // Messages page (owner spec §5.4 — the one full inbox)
@@ -816,42 +529,6 @@ export const OWNER_THREADS: readonly MessageThread[] = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// Agent sheet (owner spec §2–§4 — receipts + a pending confirm card)
-// ---------------------------------------------------------------------------
-
-/** Receipts standing in the current session's log (composed via `ToolReceipt`). */
-export const AGENT_SHEET_RECEIPTS: readonly ToolReceiptProps[] = [
-  {
-    toolInvocationId: "ti-201",
-    toolName: "update_booking",
-    status: "done",
-    outcome: "Extended Priya's stay to Aug 15",
-    href: "/calendar",
-    timestamp: "2026-08-11T16:04:00Z",
-  },
-  {
-    toolInvocationId: "ti-202",
-    toolName: "create_job",
-    status: "done",
-    outcome: "WO #62 created · Bungalow turnover",
-    href: "/jobs",
-    timestamp: "2026-08-11T16:05:00Z",
-  },
-];
-
-/** Pending confirm card sitting in the sheet (composed via `ConfirmCard`). */
-export const AGENT_SHEET_CONFIRM: ConfirmCardProps = {
-  toolName: "process_payment",
-  summary: "Marisol Vega · Creekside ADU turnover · paid outside the app, marked here",
-  confirmLabel: "Approve & mark paid",
-  amountCents: 12000,
-  state: "pending",
-};
-
-/** Count on the FAB badge — receipts since the sheet was last opened (§2). */
-export const AGENT_UNREAD_RECEIPTS = AGENT_SHEET_RECEIPTS.length;
-
-/** The latest receipt, shown in the transient FAB peek (§2). */
-export const AGENT_LATEST_RECEIPT =
-  AGENT_SHEET_RECEIPTS[AGENT_SHEET_RECEIPTS.length - 1];
+// The agent sheet's conversation, receipts, and confirm gate are LIVE as of
+// M1 / D4 — streamed through the transport and rehydrated from Postgres (D5),
+// no longer fixture data. The retired AGENT_SHEET_* stubs lived here.

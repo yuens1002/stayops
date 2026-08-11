@@ -18,6 +18,34 @@ export const unitTypeEnum = pgEnum("unit_type", [
   "shared_room",
 ]);
 
+// A unit may be listed per-night, per-month, or BOTH at once (contract
+// amendment 2026-08-07). Each typed rate is one entry in the unit's `rates`
+// collection below.
+export const rateTypeEnum = pgEnum("rate_type", ["per_night", "per_month"]);
+
+/**
+ * One typed price a unit is offered at. A unit carries a small, fixed set of
+ * these (0, 1, or 2 — at most one per {@link rateTypeEnum} value), embedded as
+ * an owned JSONB composition on the unit rather than a child table: rates are
+ * always read with the unit, so embedding avoids a join at every unit read.
+ * This type is the single source of truth for the rate shape across the app.
+ */
+export type UnitRate = {
+  rateType: (typeof rateTypeEnum.enumValues)[number];
+  amountCents: number;
+};
+
+/**
+ * One listing photo for a unit. `url` is a StayOps-owned Vercel Blob URL (the
+ * portfolio importer rehosts source image URLs into our Blob store at import
+ * time — see lib/portfolio/rehostPhotos.ts — so the DB never depends on a
+ * third-party host staying up). `alt` is optional caption/accessibility text.
+ * Embedded as an owned JSONB collection on the unit (amendment 2026-08-09),
+ * mirroring {@link UnitRate}: photos are always read with the unit. This type is
+ * the single source of truth for the photo shape across the app.
+ */
+export type UnitPhoto = { url: string; alt?: string };
+
 // Owner spec §4 portfolio list: status pill Active/Inactive.
 export const unitStatusEnum = pgEnum("unit_status", ["active", "inactive"]);
 
@@ -41,7 +69,14 @@ export const units = pgTable(
     .references(() => properties.id),
   label: text("label").notNull(),
   unitType: unitTypeEnum("unit_type").notNull(),
-  baseNightlyRateCents: integer("base_nightly_rate_cents").notNull(),
+  // Typed rate collection: per_night and/or per_month (contract amendment
+  // 2026-08-07, replaces the single nightly-rate integer). At most one entry
+  // per rate type; may be empty for a not-yet-priced unit.
+  rates: jsonb("rates").$type<UnitRate[]>().notNull().default([]),
+  // Listing photos (amendment 2026-08-09). Each url is a StayOps-owned Vercel
+  // Blob URL the importer rehosts from source image URLs; may be empty for a
+  // not-yet-photographed unit. Display UI (gallery/hero) is a separate task.
+  photos: jsonb("photos").$type<UnitPhoto[]>().notNull().default([]),
   maxGuests: integer("max_guests").notNull(),
   // Space detail for the guest ReservationDetailCard + owner property card
   // (2A design review, contract amendment 2026-07-28). description is prose;

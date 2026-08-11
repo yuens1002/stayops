@@ -195,7 +195,7 @@ async function buildWorld(M: Modules, reg: Registry): Promise<World> {
     propertyId: property.id,
     label: `TB10 Unit ${tag}`,
     unitType: "whole_property",
-    baseNightlyRateCents: 12_000,
+    rates: [{ rateType: "per_night", amountCents: 12_000 }],
     maxGuests: 4,
   });
   reg.units.push(unit.id);
@@ -742,7 +742,7 @@ describeDb("Track B service invariants (seeded dev DB)", () => {
           propertyId: property.id,
           label: `TB10 CRUD Unit ${tag}`,
           unitType: "adu",
-          baseNightlyRateCents: 9_500,
+          rates: [{ rateType: "per_night", amountCents: 9_500 }],
           maxGuests: 2,
         });
         reg.units.push(unit.id);
@@ -752,6 +752,12 @@ describeDb("Track B service invariants (seeded dev DB)", () => {
 
         const relabeled = await M.property.updateUnit(unit.id, { label: "Relabeled Unit" });
         expect(relabeled.label, "updateUnit persists the new label").toBe("Relabeled Unit");
+        // An update that omits `rates` must NOT wipe the typed rate collection
+        // (guards the partial()-over-default() footgun on the rates field).
+        expect(
+          relabeled.rates,
+          "updateUnit must leave rates untouched when the patch omits them",
+        ).toEqual([{ rateType: "per_night", amountCents: 9_500 }]);
 
         // Token rotation IS revocation of the old export-feed URL.
         const oldToken = unit.icalExportToken;

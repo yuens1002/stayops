@@ -1,58 +1,173 @@
+"use client";
+
 /**
- * `AgentSheetContent` — Track F / D6 (owner spec §2–§4).
+ * `AgentSheetContent` — owner agent sheet body. Track F / D6 shell, made LIVE at
+ * M1 / D4.
  *
- * The body of the summonable agent sheet: the current session's history — agent
- * / owner message bubbles interleaved with tool receipts and a pending confirm
- * card — over a stubbed composer. Receipts and the confirm card COMPOSE the D5
- * catalog components (`ToolReceipt`, `ConfirmCard`); this component only lays
- * out the conversation around them.
+ * The conversation + composer inside the summonable agent sheet, now wired to
+ * the real transport. It reads the streamed feed through `useTransport()` and
+ * renders each server envelope in wire order — message bubbles (BOTH the owner's
+ * own `user` turns and the agent's `assistant` turns, since a rehydrated history
+ * seeds user turns the live stream never re-emits), `ToolReceipt`s, and the
+ * `ConfirmCard` confirm gate (all from the frozen catalog). The composer POSTs a
+ * turn through `useTransportSend()`; the confirm gate's confirm/cancel taps POST
+ * a `ClientAction` through `useTransportAction()`.
  *
- * Presentational (no hooks) so it can render inside the client `OwnerChrome`
- * sheet without pulling extra state. Track F ships zero backend: the composer
- * is inert, wired to the real transport in M1.
+ * D7 launcher contract: when a NEEDS-YOU tile launches the sheet it arrives with
+ * a `stagedRequest` — the ask is pre-loaded into the composer and sent once on
+ * open (D4: the launch both stages AND sends). The tile still never acts — it
+ * hands the agent an ask, and the agent gates any money/destructive tool behind
+ * a `ConfirmCard` server-side, so the launcher invariant holds.
  *
- * D7 (AC-FN-1): when a NEEDS-YOU tile launches the sheet it arrives with a
- * `stagedRequest` — the ask pre-loaded into the composer under a "staged"
- * banner. The prompt is DISPLAYED, not sent; the owner presses send. This is
- * the whole point of tiles-as-launchers — a tile stages an ask, it never acts.
+ * Attachments stay disabled — Blob uploads land at M2.
  */
-import { PaperclipIcon, SendIcon, WandSparklesIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { PaperclipIcon, SendIcon } from "lucide-react";
 
 import type { StagedAgentRequest } from "@/lib/agent/stagedRequest";
+import type {
+  MessageEnvelope,
+  ReceiptEnvelope,
+  ServerEnvelope,
+  SurfaceEnvelope,
+} from "@/lib/a2ui/protocol";
 
-import { ConfirmCard } from "@/components/a2ui/owner/ConfirmCard";
+import { SurfaceRenderer } from "@/components/a2ui/Renderer";
 import { ToolReceipt } from "@/components/a2ui/owner/ToolReceipt";
+import { useTransport } from "@/components/a2ui/transport/TransportContext";
+import { useTransportSend } from "@/components/a2ui/transport/SendContext";
+import { useTransportAction } from "@/components/a2ui/transport/ActionContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-import {
-  AGENT_SHEET_CONFIRM,
-  AGENT_SHEET_RECEIPTS,
-} from "./fixtures";
+/** The component name of the catalog's confirm gate (its wire `type`). */
+const CONFIRM_CARD_TYPE = "ConfirmCard";
+/** The `ClientAction.action` name the confirm tap authorizes (gating semantics). */
+const CONFIRM_ACTION = "confirm";
+/** The `ClientAction.action` name the cancel tap sends (no gate). */
+const CANCEL_ACTION = "cancel";
 
-function MessageBubble({
-  author,
-  children,
-}: {
-  author: "agent" | "owner";
-  children: string;
-}) {
-  const isOwner = author === "owner";
+function MessageBubble({ envelope }: { envelope: MessageEnvelope }) {
+  if (envelope.role === "system") {
+    return (
+      <p className="px-2 text-center text-xs text-muted-foreground">
+        {envelope.content}
+      </p>
+    );
+  }
+  const isOwner = envelope.role === "user";
   return (
-    <div className={cn("flex", isOwner ? "justify-end" : "justify-start")}>
+    <div
+      data-role={envelope.role}
+      className={cn("flex", isOwner ? "justify-end" : "justify-start")}
+    >
       <p
         className={cn(
-          "max-w-[85%] rounded-2xl px-3 py-2 font-prose text-sm",
+          "max-w-[85%] rounded-2xl px-3 py-2 font-prose text-sm break-words",
           isOwner
             ? "rounded-br-sm bg-primary text-primary-foreground"
             : "rounded-bl-sm bg-card text-card-foreground ring-1 ring-card-border",
         )}
       >
-        {children}
+        {envelope.content}
       </p>
     </div>
   );
+}
+
+/**
+ * A live `receipt` envelope rendered through the frozen catalog's `ToolReceipt`.
+ * The envelope carries no `timestamp` (it is not part of the wire receipt); the
+ * card's timestamp line is simply omitted.
+ */
+function ReceiptRow({ envelope }: { envelope: ReceiptEnvelope }) {
+  return (
+    <ToolReceipt
+      toolInvocationId={envelope.toolInvocationId}
+      toolName={envelope.toolName}
+      status={envelope.status}
+      outcome={envelope.outcome}
+      href={envelope.href}
+    />
+  );
+}
+
+/**
+ * A `surface` envelope (the owner confirm gate) rendered through the shared
+ * catalog renderer, with the confirm/cancel taps wired to the action transport.
+ * The catalog exposes no callback props, so the taps are captured by delegation
+ * on this wrapper (the buttons carry `data-confirm-action`) and turned into a
+ * `ClientAction` POSTed to `/api/agent/action` — exactly the "wired by the
+ * transport, not from inside the card" contract `ConfirmCard` documents.
+ */
+function ConfirmSurface({ envelope }: { envelope: SurfaceEnvelope }) {
+  const sendAction = useTransportAction();
+
+  const confirmComponent = envelope.components.find(
+    (component) => component.type === CONFIRM_CARD_TYPE,
+  );
+  const componentId = confirmComponent?.id ?? CONFIRM_ACTION;
+  const confirmationKey =
+    typeof envelope.dataModel.confirmationKey === "string"
+      ? envelope.dataModel.confirmationKey
+      : undefined;
+
+  function handleClick(event: React.MouseEvent<HTMLDivElement>) {
+    if (!sendAction) return;
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
+      "button[data-confirm-action]",
+    );
+    if (!button) return;
+    const card = button.closest<HTMLElement>(
+      '[data-a2ui-component="ConfirmCard"]',
+    );
+    // Only a live (pending) gate is actionable; a resolved/expired card is inert.
+    if (!card || card.getAttribute("data-state") !== "pending") return;
+
+    const kind =
+      button.getAttribute("data-confirm-action") === CONFIRM_ACTION
+        ? CONFIRM_ACTION
+        : CANCEL_ACTION;
+    const payload: Record<string, string> =
+      kind === CONFIRM_ACTION && confirmationKey ? { confirmationKey } : {};
+
+    sendAction({
+      surfaceId: envelope.surfaceId,
+      componentId,
+      action: kind,
+      payload,
+    });
+  }
+
+  return (
+    <div onClick={handleClick}>
+      <SurfaceRenderer envelope={envelope} />
+    </div>
+  );
+}
+
+function StreamEnvelope({ envelope }: { envelope: ServerEnvelope }) {
+  switch (envelope.type) {
+    case "message":
+      return <MessageBubble envelope={envelope} />;
+    case "receipt":
+      return <ReceiptRow envelope={envelope} />;
+    case "surface":
+      return <ConfirmSurface envelope={envelope} />;
+    case "error":
+      return (
+        <div
+          role="note"
+          className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+        >
+          {envelope.message}
+        </div>
+      );
+    case "data":
+      // Data envelopes patch a surface's data model; they render no bubble.
+      return null;
+  }
 }
 
 export function AgentSheetContent({
@@ -62,6 +177,29 @@ export function AgentSheetContent({
   pageLabel: string;
   stagedRequest?: StagedAgentRequest | null;
 }) {
+  const { envelopes, status } = useTransport();
+  const send = useTransportSend();
+
+  const [draft, setDraft] = useState(stagedRequest?.prompt ?? "");
+  const inFlight = status === "connecting" || status === "streaming";
+
+  // A launched staged request is sent once on open (D4). The tile pre-loads the
+  // ask AND fires it — the agent, not the tile, acts, and gates risky tools.
+  const autoSentRef = useRef(false);
+  useEffect(() => {
+    if (!stagedRequest || !send || autoSentRef.current) return;
+    autoSentRef.current = true;
+    send(stagedRequest.prompt);
+    setDraft("");
+  }, [stagedRequest, send]);
+
+  function submit() {
+    const content = draft.trim();
+    if (!content || !send || inFlight) return;
+    send(content);
+    setDraft("");
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Page-context chip (owner spec §3.1: current page injected as context) */}
@@ -74,58 +212,26 @@ export function AgentSheetContent({
         </span>
       </div>
 
-      {/* Conversation history — scrolls; composer stays pinned below */}
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4">
-        <p className="text-center text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-          Today
-        </p>
-
-        <MessageBubble author="owner">
-          Extend Priya&rsquo;s stay by two nights and set up the Bungalow
-          turnover.
-        </MessageBubble>
-
-        <MessageBubble author="agent">
-          Done — I moved her checkout to Aug 15 and opened a turnover work order
-          for the Bungalow. Receipts below.
-        </MessageBubble>
-
-        {AGENT_SHEET_RECEIPTS.map((receipt) => (
-          <ToolReceipt key={receipt.toolInvocationId} {...receipt} />
-        ))}
-
-        <MessageBubble author="agent">
-          The Creekside turnover was submitted for review. Want me to approve
-          and mark Marisol paid?
-        </MessageBubble>
-
-        <ConfirmCard {...AGENT_SHEET_CONFIRM} />
+      {/* Live conversation — scrolls; composer stays pinned below */}
+      <div
+        data-owner-chrome="agent-feed"
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4"
+      >
+        {envelopes.length === 0 ? (
+          <p className="mt-8 text-center font-prose text-sm text-muted-foreground">
+            Ask your agent to make a change — every action runs as a tool call
+            and leaves a receipt.
+          </p>
+        ) : (
+          envelopes.map((envelope, index) => (
+            // Wire order is append-only within a session, so the index is stable.
+            <StreamEnvelope key={index} envelope={envelope} />
+          ))
+        )}
       </div>
 
-      {/* Composer — inert stub (Track F ships no backend). When a tile launched
-          the sheet, the staged ask sits pre-loaded here, unsent (D7). */}
+      {/* Composer — live send; attachments stay disabled until M2. */}
       <div className="border-t border-divider bg-surface-paper p-3">
-        {stagedRequest ? (
-          <div
-            data-staged-request
-            data-staged-kind={stagedRequest.request.kind}
-            className="mb-2 flex items-start gap-2 rounded-lg bg-accent-tint px-3 py-2"
-          >
-            <WandSparklesIcon
-              className="mt-0.5 size-4 shrink-0 text-accent-strong"
-              aria-hidden="true"
-            />
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-accent-strong">
-                Staged · {stagedRequest.label}
-              </p>
-              <p className="font-prose text-xs text-muted-foreground">
-                {stagedRequest.contextTitle} — review and send; nothing runs
-                until you do.
-              </p>
-            </div>
-          </div>
-        ) : null}
         <div className="flex items-end gap-2">
           <Button
             variant="ghost"
@@ -135,19 +241,27 @@ export function AgentSheetContent({
           >
             <PaperclipIcon />
           </Button>
-          <div
-            className={cn(
-              "flex-1 rounded-2xl bg-card px-3 py-2 text-sm ring-1 ring-card-border",
-              stagedRequest ? "text-foreground" : "text-muted-foreground",
-            )}
+          <textarea
+            data-owner-chrome="composer-input"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                submit();
+              }
+            }}
+            rows={1}
+            placeholder="Message your agent…"
+            className="max-h-32 min-h-9 flex-1 resize-none rounded-2xl bg-card px-3 py-2 text-sm text-foreground ring-1 ring-card-border outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          />
+          <Button
+            size="icon-sm"
+            aria-label="Send"
+            data-owner-chrome="composer-send"
+            disabled={!send || inFlight || draft.trim().length === 0}
+            onClick={submit}
           >
-            {stagedRequest ? (
-              <span data-staged-prompt>{stagedRequest.prompt}</span>
-            ) : (
-              "Message your agent…"
-            )}
-          </div>
-          <Button size="icon-sm" aria-label="Send" disabled>
             <SendIcon />
           </Button>
         </div>

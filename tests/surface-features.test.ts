@@ -208,7 +208,7 @@ async function buildWorld(M: Modules, reg: Registry): Promise<World> {
     propertyId: property.id,
     label: `SF2B Unit ${tag}`,
     unitType: "whole_property",
-    baseNightlyRateCents: 15_000,
+    rates: [{ rateType: "per_night", amountCents: 15_000 }],
     maxGuests: 4,
   });
   reg.units.push(unit.id);

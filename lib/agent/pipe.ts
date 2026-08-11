@@ -23,15 +23,14 @@ import {
   type ModelMessage,
   type ToolSet,
 } from "ai";
-import { and, eq } from "drizzle-orm";
 
 import { db } from "@/lib/db";
-import {
-  conversations,
-  messages,
-  type conversationSubjectTypeEnum,
-} from "@/lib/db/schema";
+import { messages } from "@/lib/db/schema";
 
+import {
+  getOrCreateAgentConversationId,
+  type ConversationSubjectType,
+} from "./conversation";
 import { contractorTools } from "./tools/contractor";
 import { guestTools } from "./tools/guest";
 import { ownerTools } from "./tools/owner";
@@ -55,7 +54,7 @@ export const DEFAULT_MAX_STEPS = 8;
 // Per-surface system prompts
 // ---------------------------------------------------------------------------
 
-type SubjectType = (typeof conversationSubjectTypeEnum.enumValues)[number];
+type SubjectType = ConversationSubjectType;
 
 export type AgentSurface = "owner" | "guest" | "contractor";
 
@@ -126,26 +125,6 @@ export interface RunAgentPipeResult {
 // ---------------------------------------------------------------------------
 // Transcript persistence (kind=agent_chat)
 // ---------------------------------------------------------------------------
-
-/** Finds (or creates on first turn) the agent_chat thread for a subject. */
-async function getOrCreateAgentConversation(
-  subjectType: SubjectType,
-  subjectRef: string,
-): Promise<string> {
-  const existing = await db.query.conversations.findFirst({
-    where: and(
-      eq(conversations.kind, "agent_chat"),
-      eq(conversations.subjectType, subjectType),
-      eq(conversations.subjectRef, subjectRef),
-    ),
-  });
-  if (existing) return existing.id;
-  const [row] = await db
-    .insert(conversations)
-    .values({ subjectType, subjectRef, kind: "agent_chat" })
-    .returning({ id: conversations.id });
-  return row.id;
-}
 
 async function persistMessage(
   conversationId: string,
@@ -249,7 +228,7 @@ export async function runAgentPipe(
     confirmations,
   );
 
-  const conversationId = await getOrCreateAgentConversation(
+  const conversationId = await getOrCreateAgentConversationId(
     subjectType,
     subjectRef,
   );

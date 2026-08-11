@@ -24,6 +24,7 @@ import {
   messageReadState,
   messages,
   properties,
+  rateTypeEnum,
   threadSummaries,
   units,
 } from "../lib/db/schema";
@@ -211,6 +212,54 @@ describe("space-detail schema amendment", () => {
       getTableColumns(properties),
       "properties must define column 'description'",
     ).toHaveProperty("description");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Amendment 2026-08-07 — a unit carries a typed rate collection (per_night
+// and/or per_month) instead of a single base nightly rate. Pins the new `rates`
+// column, the removal of the old integer column, and the rate_type enum.
+// ---------------------------------------------------------------------------
+
+describe("typed-rate schema amendment", () => {
+  it("units carry the rates column and no longer the single nightly-rate column", () => {
+    const dbColumnNames = Object.values(getTableColumns(units)).map(
+      (column) => column.name,
+    );
+    expect(
+      dbColumnNames,
+      "units must define the JSONB 'rates' column",
+    ).toContain("rates");
+    expect(
+      dbColumnNames,
+      "the single per-night rate column must be gone",
+    ).not.toContain("base_nightly_rate_cents");
+  });
+
+  it("declares the rate_type enum with per_night + per_month", () => {
+    expect(rateTypeEnum.enumName).toBe("rate_type");
+    expect([...rateTypeEnum.enumValues].sort()).toEqual([
+      "per_month",
+      "per_night",
+    ]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Amendment 2026-08-09 — a unit carries a JSONB listing-photo collection of
+// StayOps-owned Vercel Blob URLs (the importer rehosts source image URLs at
+// import time). Pins the new `photos` column.
+// ---------------------------------------------------------------------------
+
+describe("unit-photos schema amendment", () => {
+  it("units carry the photos column", () => {
+    const dbColumnNames = Object.values(getTableColumns(units)).map(
+      (column) => column.name,
+    );
+    expect(
+      dbColumnNames,
+      "units must define the JSONB 'photos' column",
+    ).toContain("photos");
   });
 });
 

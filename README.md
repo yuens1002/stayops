@@ -9,7 +9,7 @@ A personal, **chat-first** short-term-rental operations app. The owner doesn't m
 
 Built for personal use (managing a handful of the author's own properties) and shared publicly in case it's useful to others running their own rentals. **Single operator** — not a multi-tenant product, no vendor marketplace, and **no payment processing**: bookings originate on the platforms (Airbnb, Furnished Finder) and sync in.
 
-> **Status — fixture-verified prototype (pre-integration).** The full planned build is implemented and verified: contracts, backend services, the three surfaces, and the design system. Everything runs today against **fixtures, a seeded database, and a mock model** — it is *not yet wired to live transport, real auth, or a live model*. That wiring is the M-series integration milestones (see [`docs/PLAN.md`](docs/PLAN.md)). 180+ tests; `next build` green.
+> **Status — owner surface live (M1).** Contracts, backend services, all three surfaces, and the design system are built and verified. As of **M1**, the **owner surface runs live end-to-end**: real Clerk auth + route protection, live SSE agent transport, owner pages reading the live database, live two-way calendar sync, and a live-model merge gate. The **guest and contractor** surfaces still run against **fixtures + a mock model** pending their integration milestones (**M2/M3**), with reporting and polish in **M4/M5** — see [`docs/PLAN.md`](docs/PLAN.md). 257 tests; `next build` green.
 
 ## What's built
 
@@ -51,7 +51,7 @@ Other scripts: `npm test` (vitest) · `npm run lint` · `npm run build` · `npm 
 
 ### What needs real provisioning (the M-series)
 
-The deferred integration work — live agent transport (SSE), real Clerk sessions, a live model through the AI Gateway, Gmail OAuth for booking-email enrichment, Vercel Blob for photo uploads, and owner pages reading the live DB — is tracked as M1–M5 in [`docs/PLAN.md`](docs/PLAN.md). These require account-level credentials (see `.env.example`).
+The **owner** surface's live wiring — SSE agent transport, real Clerk sessions, a live model through the AI Gateway, and owner pages reading the live DB — shipped in **M1** (needs Clerk + `AI_GATEWAY_API_KEY`; see `.env.example`). The remaining integration work — the **guest & contractor** live surfaces (M2/M3, incl. Vercel Blob for contractor photo uploads), **Gmail OAuth** for booking-email enrichment (M1.1), and **reporting + polish** (M4/M5) — is tracked in [`docs/PLAN.md`](docs/PLAN.md). All live features require account-level credentials.
 
 ## Repo layout
 

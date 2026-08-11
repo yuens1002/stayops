@@ -562,7 +562,7 @@ describeDb("Messaging lifecycle, isolation, and summary caching (D10)", () => {
           propertyId: property.id,
           label: `D10 Unit ${tag}`,
           unitType: "whole_property",
-          baseNightlyRateCents: 10_000,
+          rates: [{ rateType: "per_night", amountCents: 10_000 }],
           maxGuests: 2,
         });
         reg.units.push(unit.id);

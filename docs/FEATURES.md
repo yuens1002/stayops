@@ -35,10 +35,10 @@ Status vocabulary: **verified** (ACs pass) · **partial** (some ACs pass; rest d
 | Signed tokens (guest sessions, contact tokens) | B (D5) | track-b | verified |
 | Two-way calendar sync (import + turnover side-effects) | B (D6) | track-b | verified |
 | iCal export feed | B (D7) | track-b | verified |
-| Airbnb email enrichment | B (D7) | track-b | verified (committed fixtures; **live Gmail → M1**) |
+| Airbnb email enrichment | B (D7) | track-b | verified (committed fixtures; **live Gmail → M1.1**) |
 | Agent pipe + per-surface toolsets + audit | B (D8) | track-b | verified |
-| Transport endpoints (SSE, ClientAction, uploads) | B (D9) | track-b | verified (**dev-server HTTP round trip → M1**) |
-| Eval harness (golden owner suite, confirm-gating) | B (D12) | track-b | verified (dry-run; **live-model run → M1**) |
+| Transport endpoints (SSE, ClientAction, uploads) | B (D9) | track-b | verified (**live via M1**: owner-sheet SSE round trip; public-surface swap → M2/M3) |
+| Eval harness (golden owner suite, confirm-gating) | B (D12) | track-b | verified (dry-run + **live-model merge gate shipped in M1**) |
 
 ## Design system & rendering
 
@@ -63,7 +63,7 @@ Status vocabulary: **verified** (ACs pass) · **partial** (some ACs pass; rest d
 | Feature | Iterations (deliverables) | AC docs | Status |
 |---------|---------------------------|---------|--------|
 | Owner chrome (FAB, agent sheet, nav) | F (D6) → 2A (D2: docked-mobile / top-desktop nav, 1280px cap) | track-f, design-pass | verified |
-| Properties page | F (D6) → 2A (D3: enrichment + labeled status) | track-f, design-pass | verified (**db-backed reads → M1**; renders from fixture) |
+| Properties page | F (D6) → 2A (D3: enrichment + labeled status) → M1 (live reads + list→detail) | track-f, design-pass | verified (**M1: live db-backed reads**; list card → per-unit detail route) |
 | Calendar surface | F (D6 timeline) → 2A (D4: borderless, rates, names) → 2B (D8: month switch + tap-to-reveal) | track-f, design-pass, surface-features | verified |
 | Jobs surface | F (D6) → 2A (D5: row parity) → 2B (D9: read-only job details) | track-f, design-pass, surface-features | verified |
 | Owner landing dashboard (triage-first) | 2B (D1–D7: NEEDS YOU / TODAY / THIS MONTH / RECENT ACTIVITY) | surface-features | verified (real seeded data; tiles are agent launchers) |
@@ -73,7 +73,7 @@ Status vocabulary: **verified** (ACs pass) · **partial** (some ACs pass; rest d
 
 | Feature | Iterations (deliverables) | AC docs | Status |
 |---------|---------------------------|---------|--------|
-| `(public)`/`(app)` shells + AgentSurface stub transport | F (D7) → 2A (D8: landing as default view) | track-f, design-pass | verified (**real SSE swap → M1**) |
+| `(public)`/`(app)` shells + AgentSurface stub transport | F (D7) → 2A (D8: landing as default view) | track-f, design-pass | verified (owner sheet on live SSE via **M1**; public-surface swap reuses the M1/D3 transport → **M2/M3**) |
 | Guest landing page | 2A (D8) | design-pass | verified |
 | Contractor landing page + breadcrumb nav | 2A (D8–D9) | design-pass | verified |
 

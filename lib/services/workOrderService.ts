@@ -25,7 +25,7 @@
  * truth for work-order costs); actual contractor payment happens outside
  * the app and is tracked by the approved→paid transition.
  */
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/lib/db";
@@ -300,6 +300,36 @@ export async function listWorkOrdersByContact(
     .select()
     .from(workOrders)
     .where(eq(workOrders.contactId, contactId))
+    .orderBy(desc(workOrders.createdAt));
+}
+
+/**
+ * Portfolio-wide work orders, newest first (owner Jobs + Calendar surfaces).
+ * Optional filters: by `statuses`, and by a half-open `scheduledAt` window
+ * (`[scheduledFrom, scheduledTo)`) for the calendar's turnover/maintenance
+ * markers — a window filter also excludes rows with no `scheduledAt`, which is
+ * intended (an unscheduled job has no marker day). No filter returns them all.
+ */
+export async function listWorkOrders(filter?: {
+  statuses?: readonly WorkOrderStatus[];
+  scheduledFrom?: Date;
+  scheduledTo?: Date;
+}): Promise<WorkOrder[]> {
+  const conditions = [
+    filter?.statuses && filter.statuses.length > 0
+      ? inArray(workOrders.status, [...filter.statuses])
+      : undefined,
+    filter?.scheduledFrom
+      ? gte(workOrders.scheduledAt, filter.scheduledFrom)
+      : undefined,
+    filter?.scheduledTo
+      ? lt(workOrders.scheduledAt, filter.scheduledTo)
+      : undefined,
+  ].filter((c) => c !== undefined);
+  return db
+    .select()
+    .from(workOrders)
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(desc(workOrders.createdAt));
 }
 
