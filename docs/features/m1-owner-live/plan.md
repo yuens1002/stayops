@@ -1,6 +1,6 @@
 # M1 — Owner Surface Live
 
-Source: `docs/PLAN.md` M-series integration milestones (M1 = owner surface live; "needs Clerk only"). Original working plan lived in a plan-mode file (`~/.claude/plans/iridescent-sleeping-pancake.md`); this is its committed retrofit.
+Source: `docs/PLAN.md` M-series integration milestones (M1 = owner surface live; "needs Clerk only"). The original working plan lived in an uncommitted plan-mode doc; this is its committed retrofit.
 Branch: `feat/m1-owner-live` — **merged to `main` via PR #12 (`98512c7`, 2026-08-11)**.
 Depends on: all trunk + tracks + iterations 2A/2B/3 landing first (M1 wires their fixture-backed surfaces to live services).
 
