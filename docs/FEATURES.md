@@ -63,7 +63,7 @@ Status vocabulary: **verified** (ACs pass) · **partial** (some ACs pass; rest d
 | Feature | Iterations (deliverables) | AC docs | Status |
 |---------|---------------------------|---------|--------|
 | Owner chrome (FAB, agent sheet, nav) | F (D6) → 2A (D2: docked-mobile / top-desktop nav, 1280px cap) | track-f, design-pass | verified |
-| Properties page | F (D6) → 2A (D3: enrichment + labeled status) → M1 (live reads + list→detail) | track-f, design-pass | verified (**M1: live db-backed reads**; list card → per-unit detail route) |
+| Properties page | F (D6) → 2A (D3: enrichment + labeled status) → M1 (live reads + list→detail) | track-f, design-pass, m1-owner-live | verified (**M1: live db-backed reads**; list card → per-unit detail route) |
 | Calendar surface | F (D6 timeline) → 2A (D4: borderless, rates, names) → 2B (D8: month switch + tap-to-reveal) | track-f, design-pass, surface-features | verified |
 | Jobs surface | F (D6) → 2A (D5: row parity) → 2B (D9: read-only job details) | track-f, design-pass, surface-features | verified |
 | Owner landing dashboard (triage-first) | 2B (D1–D7: NEEDS YOU / TODAY / THIS MONTH / RECENT ACTIVITY) | surface-features | verified (real seeded data; tiles are agent launchers) |
