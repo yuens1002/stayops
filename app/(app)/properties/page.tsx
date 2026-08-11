@@ -103,15 +103,18 @@ function nextEventFor(
 
 export default async function PropertiesPage() {
   const now = new Date();
+  // Both lookaheads share one bounded window: the "next event" only needs the
+  // nearest upcoming item, so scanning all future-scheduled turnovers is waste.
+  // Bound work orders to the same 1-year horizon as bookings (half-open
+  // [scheduledFrom, scheduledTo)) so the query stays predictable as the dataset
+  // grows — a turnover a year out is not a "next" chip anyone acts on.
+  const lookaheadTo = new Date(now.getTime() + 365 * MS_PER_DAY);
   const [properties, units, upcomingBookings, upcomingTurnovers] =
     await Promise.all([
       listProperties(),
       listUnits(),
-      listBookingsInRange({
-        from: now,
-        to: new Date(now.getTime() + 365 * MS_PER_DAY),
-      }),
-      listWorkOrders({ scheduledFrom: now }),
+      listBookingsInRange({ from: now, to: lookaheadTo }),
+      listWorkOrders({ scheduledFrom: now, scheduledTo: lookaheadTo }),
     ]);
 
   const unitsByProperty = new Map<string, Unit[]>();

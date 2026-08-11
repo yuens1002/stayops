@@ -68,35 +68,46 @@ function rootJsonSchemaType(inputSchema: unknown): {
   };
 }
 
-describeDb("agent tool inputSchemas are object-rooted (Anthropic contract)", async () => {
-  // Dynamic imports AFTER env is in place — the lib/db lazy-import pattern.
-  const { ownerTools } = await import("../lib/agent/tools/owner");
-  const { guestTools } = await import("../lib/agent/tools/guest");
-  const { contractorTools } = await import("../lib/agent/tools/contractor");
+// Build the three toolsets ONCE at module load, only when a DB URL exists (the
+// factories import lib/db at module load, and env is already in place from the
+// preamble above). Module-scope top-level await keeps the `describe` callback
+// SYNCHRONOUS — Vitest collects suites synchronously, so awaiting inside the
+// callback before registering `it()` blocks would make registration fragile.
+// When skipped (no URL), we build nothing and the suite iterates an empty map.
+const toolsets = databaseUrl
+  ? await (async () => {
+      const [{ ownerTools }, { guestTools }, { contractorTools }] =
+        await Promise.all([
+          import("../lib/agent/tools/owner"),
+          import("../lib/agent/tools/guest"),
+          import("../lib/agent/tools/contractor"),
+        ]);
+      const now = new Date();
+      return {
+        owner: ownerTools({
+          actor: "owner_via_agent",
+          now,
+          confirmations: [],
+          ownerRef: "schema-test",
+        }),
+        guest: guestTools({
+          actor: "guest",
+          now,
+          confirmations: [],
+          bookingId: "schema-test",
+        }),
+        contractor: contractorTools({
+          actor: "contractor",
+          now,
+          confirmations: [],
+          contactId: "schema-test",
+        }),
+      } as const;
+    })()
+  : null;
 
-  const now = new Date();
-  const toolsets = {
-    owner: ownerTools({
-      actor: "owner_via_agent",
-      now,
-      confirmations: [],
-      ownerRef: "schema-test",
-    }),
-    guest: guestTools({
-      actor: "guest",
-      now,
-      confirmations: [],
-      bookingId: "schema-test",
-    }),
-    contractor: contractorTools({
-      actor: "contractor",
-      now,
-      confirmations: [],
-      contactId: "schema-test",
-    }),
-  } as const;
-
-  for (const [surface, tools] of Object.entries(toolsets)) {
+describeDb("agent tool inputSchemas are object-rooted (Anthropic contract)", () => {
+  for (const [surface, tools] of Object.entries(toolsets ?? {})) {
     for (const [toolName, toolDef] of Object.entries(tools)) {
       it(`${surface}.${toolName} serializes to root type "object"`, () => {
         const { type, hasUnionRoot } = rootJsonSchemaType(
